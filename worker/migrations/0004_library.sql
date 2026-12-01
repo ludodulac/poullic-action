@@ -1,0 +1,10 @@
+ALTER TABLE documents ADD COLUMN category TEXT NOT NULL DEFAULT 'other';
+ALTER TABLE documents ADD COLUMN source TEXT NOT NULL DEFAULT '';
+ALTER TABLE documents ADD COLUMN description TEXT NOT NULL DEFAULT '';
+ALTER TABLE documents ADD COLUMN document_date TEXT;
+ALTER TABLE documents ADD COLUMN keywords TEXT NOT NULL DEFAULT '';
+ALTER TABLE documents ADD COLUMN mime_type TEXT NOT NULL DEFAULT 'application/octet-stream';
+CREATE TABLE uploads (id TEXT PRIMARY KEY, owner_id TEXT NOT NULL REFERENCES users(id), object_key TEXT NOT NULL UNIQUE, size_bytes INTEGER NOT NULL CHECK(size_bytes BETWEEN 1 AND 209715200), expires_at INTEGER NOT NULL, state TEXT NOT NULL DEFAULT 'reserved' CHECK(state IN ('reserved','uploading','finalizing','aborting')), multipart_id TEXT);
+CREATE TRIGGER uploads_quota BEFORE INSERT ON uploads WHEN (SELECT COALESCE(SUM(size_bytes),0) FROM documents)+(SELECT COALESCE(SUM(size_bytes),0) FROM uploads)+NEW.size_bytes>2000000000 BEGIN SELECT RAISE(ABORT,'storage quota exceeded'); END;
+CREATE INDEX uploads_expiry ON uploads(expires_at);
+CREATE INDEX documents_category ON documents(category,status,visibility);
