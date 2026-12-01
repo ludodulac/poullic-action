@@ -1,4 +1,4 @@
-import {expectedPartSize,PART_SIZE} from './library.mjs';
+import {expectedPartSize,PART_SIZE,categories} from './library.mjs';
 async function owned(db,user,id){if(user?.role!=='admin')throw Error('Forbidden');const u=await db.prepare('SELECT * FROM uploads WHERE id=? AND owner_id=? AND expires_at>?').bind(id,user.id,Date.now()).first();if(!u)throw Error('Not found');return u}
 export async function startMultipart(db,bucket,user,id){
  const u=await owned(db,user,id);
@@ -25,4 +25,22 @@ export async function abortUpload(db,bucket,user,id){
  if(lock.meta.changes!==1)throw Error('Busy');
  if(u.multipart_id)await bucket.resumeMultipartUpload(u.object_key,u.multipart_id).abort();
  await db.prepare("DELETE FROM uploads WHERE id=? AND state='aborting'").bind(id).run();
+}
+
+export async function finalizeUpload(db,bucket,user,id,input){
+ const u=await owned(db,user,id);
+ if(u.state!=='uploading'||!u.multipart_id)throw Error('Not ready');
+ const {title,category,parts}=input??{};
+ if(typeof title!=='string'||!title.trim()||title.length>250||!categories.includes(category))throw Error('Invalid metadata');
+ const count=Math.ceil(u.size_bytes/PART_SIZE);
+ if(!Array.isArray(parts)||parts.length!==count||parts.some((p,i)=>p.partNumber!==i+1||typeof p.etag!=='string'||!p.etag||p.etag.length>256))throw Error('Invalid parts');
+ const lock=await db.prepare("UPDATE uploads SET state='finalizing' WHERE id=? AND state='uploading'").bind(id).run();
+ if(lock.meta.changes!==1)throw Error('Busy');
+ const object=await bucket.resumeMultipartUpload(u.object_key,u.multipart_id).complete(parts);
+ if(object.size!==u.size_bytes){await bucket.delete(u.object_key);await db.prepare("DELETE FROM uploads WHERE id=? AND state='finalizing'").bind(id).run();throw Error('Size mismatch')}
+ await db.batch([
+ db.prepare("INSERT INTO documents(id,object_key,title,visibility,status,size_bytes,category) SELECT id,object_key,?,'private','draft',size_bytes,? FROM uploads WHERE id=? AND state='finalizing'").bind(title.trim(),category,id),
+ db.prepare("DELETE FROM uploads WHERE id=? AND state='finalizing'").bind(id)
+ ]);
+ return {id,status:'draft',visibility:'private'};
 }
