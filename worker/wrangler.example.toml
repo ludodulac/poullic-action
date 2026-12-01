@@ -1,0 +1,18 @@
+name = "poullic-action-api"
+main = "src/index.mjs"
+compatibility_date = "2026-11-12"
+workers_dev = false
+preview_urls = false
+[assets]
+directory = "../public"
+binding = "ASSETS"
+run_worker_first = true
+[vars]
+ENABLE_SITE = "false"
+[[d1_databases]]
+binding = "DB"
+database_name = "poullic-action-db"
+database_id = "REPLACE_ONLY_AFTER_APPROVAL"
+[[r2_buckets]]
+binding = "MEDIA"
+bucket_name = "poullic-action-media"

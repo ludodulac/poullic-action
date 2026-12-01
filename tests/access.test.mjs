@@ -1,0 +1,10 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {canReadDocument,sameOrigin} from '../worker/src/access.mjs';
+const member={active:1,role:'member'},admin={active:1,role:'admin'};
+test('private requires grant',()=>{const d={status:'published',visibility:'private'};assert.equal(canReadDocument(d,null,true),false);assert.equal(canReadDocument(d,member),false);assert.equal(canReadDocument(d,member,true),true)});
+test('draft not public',()=>assert.equal(canReadDocument({status:'draft',visibility:'public'},null),false));
+test('inactive account denied private',()=>assert.equal(canReadDocument({status:'published',visibility:'private'},{active:0,role:'admin'},true),false));
+test('admin draft access',()=>assert.equal(canReadDocument({status:'draft'},admin),true));
+test('public published',()=>assert.equal(canReadDocument({status:'published',visibility:'public'},null),true));
+test('origin exact',()=>{assert.equal(sameOrigin(new Request('https://example.org/api',{headers:{Origin:'https://example.org'}})),true);assert.equal(sameOrigin(new Request('https://example.org/api',{headers:{Origin:'https://evil.org'}})),false)});
