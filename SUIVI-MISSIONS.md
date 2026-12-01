@@ -11,3 +11,5 @@
 Lire PROJET-POULLIC-ACTION.md et ce fichier ; vérifier main et ressources réelles avant mutation. Une branche principale, pas de workflow superflu. Ne jamais écrire dans les autres projets. Ne pas mettre de données sensibles dans GitHub. Bloquer toute activation payante. Consigner chaque résultat réel, tests, commits et blocages ici.
 
 M2 complément : limitation globale login 30/minute, script d'amorçage hors dépôt, quatre tests supplémentaires. Facturation retestée : 403 billing:read manquant. Tests intégration et activation restent bloqués/non validés.
+
+M2 infrastructure : relevé manuel utilisateur Workers Free, R2 Paid, utilisation 1,6 Go-mois, 898 A, 14 170 B, coût 0 USD. API facturation toujours 403. D1 dédiée créée juridiction EU ; R2 Standard WEUR créé, accès managed désactivé et aucun domaine custom. Trois migrations appliquées avec succès, huit tables vérifiées. Aucun Worker déployé, aucun compte réel créé. Tests JS non exécutés. Plafond 2 Go à implémenter M3 avant import. Aucun changement d'abonnement.
