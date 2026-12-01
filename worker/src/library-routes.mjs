@@ -1,4 +1,4 @@
-import {reserveUpload,storageUsage} from './library.mjs';
+import {reserveUpload,storageUsage,categories} from './library.mjs';
 import {startMultipart,uploadPart,abortUpload,finalizeUpload} from './multipart.mjs';
 export async function libraryRoute(request,env,user,body,json){
  const p=new URL(request.url).pathname,m=request.method;
@@ -8,6 +8,13 @@ export async function libraryRoute(request,env,user,body,json){
  const url=new URL(request.url),q=(url.searchParams.get('q')||'').slice(0,200),category=(url.searchParams.get('category')||'').slice(0,40);
  const {results}=await env.DB.prepare("SELECT id,title,category,visibility,status,size_bytes,description,source,document_date FROM documents WHERE (?='' OR category=?) AND (?='' OR instr(lower(title||' '||description||' '||keywords),lower(?))>0) ORDER BY title,id LIMIT 100").bind(category,category,q,q).all();
  return json({documents:results});
+ }
+ const edit=p.match(/^\/api\/library\/documents\/([a-f0-9-]{36})$/);
+ if(edit&&m==='POST'){
+ const d=await body(request);
+ if(typeof d.title!=='string'||!d.title.trim()||d.title.length>250||!categories.includes(d.category)||typeof d.description!=='string'||d.description.length>1500||typeof d.source!=='string'||d.source.length>500)return json({error:'Invalid metadata'},400);
+ const r=await env.DB.prepare('UPDATE documents SET title=?,category=?,description=?,source=? WHERE id=?').bind(d.title.trim(),d.category,d.description,d.source,edit[1]).run();
+ return r.meta.changes===1?json({ok:true}):json({error:'Not found'},404);
  }
  if(p==='/api/library/storage'&&m==='GET')return json(await storageUsage(env.DB));
  if(p==='/api/library/uploads'&&m==='POST')return json(await reserveUpload(env.DB,user,await body(request)),201);
