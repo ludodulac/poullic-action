@@ -1,0 +1,1 @@
+main{max-width:760px;margin:auto;padding:16px}form{display:grid;gap:12px;margin:16px 0}label{display:grid;gap:5px}input,select,button{font:inherit;padding:12px;max-width:100%;box-sizing:border-box}button{cursor:pointer}progress{width:100%}article{padding:14px 0;border-bottom:1px solid #ccc}article a{display:inline-block;padding:10px 0}[hidden]{display:none!important}
