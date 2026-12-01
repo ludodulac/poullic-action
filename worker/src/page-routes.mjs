@@ -1,6 +1,7 @@
 import {validatePage,publicPage} from './pages.mjs';
 export async function pageRoute(request,env,user,body,json){
  const p=new URL(request.url).pathname,m=request.method;
+ if(m==='GET'&&(p==='/api/pages'||p==='/api/admin/pages')){const admin=p.includes('/admin/');if(admin&&user?.role!=='admin')return json({error:'Forbidden'},403);const {results}=await env.DB.prepare(admin?'SELECT slug,title,status,version FROM pages ORDER BY title':"SELECT slug,title FROM pages WHERE status='published' ORDER BY title").all();return json({pages:results})}
  const match=p.match(/^\/api\/(admin\/)?pages\/([a-z0-9-]{1,80})$/);
  if(!match)return null;
  const [,admin,slug]=match;
