@@ -1,3 +1,4 @@
+import {libraryRoute} from './library-routes.mjs';
 import {sessionUser,canReadDocument,sameOrigin} from './access.mjs';
 import {hash,cookie,redeem,invite} from './auth.mjs';
 const headers={'Cache-Control':'no-store','Content-Type':'application/json; charset=utf-8','X-Content-Type-Options':'nosniff','X-Frame-Options':'DENY','Referrer-Policy':'no-referrer','Content-Security-Policy':"default-src 'none'; frame-ancestors 'none'"};
@@ -11,6 +12,7 @@ export default {async fetch(request,env){
  if(p==='/api/login'&&m==='POST'){const bucket=Math.floor(Date.now()/60000);const limit=await env.DB.prepare('INSERT INTO login_limits(bucket,attempts) VALUES (?,1) ON CONFLICT(bucket) DO UPDATE SET attempts=attempts+1 WHERE attempts<30 RETURNING attempts').bind(bucket).first();if(!limit)return json({error:'Try later'},429);await env.DB.prepare('DELETE FROM login_limits WHERE bucket<?').bind(bucket-60).run();const token=await redeem(env.DB,(await body(request)).token);return token?json({ok:true},200,{'Set-Cookie':cookie(token,86400)}):json({error:'Unauthorized'},401)}
  if(p.startsWith('/api/')||p.startsWith('/media/')){
  const user=await sessionUser(request,env.DB);
+ const library=await libraryRoute(request,env,user,body,json);if(library)return library;
  if(p==='/api/session'&&m==='GET')return user?json({user}):json({error:'Unauthorized'},401);
  if(p==='/api/logout'&&m==='POST'){const token=request.headers.get('Cookie')?.match(/(?:^|;\s*)__Host-poullic=([a-f0-9]{64})(?:;|$)/)?.[1];if(token)await env.DB.prepare('DELETE FROM sessions WHERE token_hash=?').bind(await hash(token)).run();return json({ok:true},200,{'Set-Cookie':cookie('',0)})}
  if(p==='/api/admin/invite'&&m==='POST'&&user?.role==='admin'){const token=await invite(env.DB,(await body(request)).userId);return token?json({token}):json({error:'Not found'},404)}
