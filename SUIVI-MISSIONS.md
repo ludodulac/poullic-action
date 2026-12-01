@@ -28,3 +28,6 @@ M3 complément : API import et nettoyage codés (nettoyage non planifié), inter
 M3 : développement initial clôturé, version déployée fermée (ENABLE_SITE=false, workers.dev et previews désactivés). 13 contrôles simulés import/accès réussis, 5 assertions pages réussies, écriture/lecture identique/suppression R2 REST réelle réussie (39 octets synthétiques). M7 avant ouverture : navigateur, vrai multipart 200 Mio, concurrence et récupération, PDF inline, activation et test cron, ergonomie et compléments éditeur, CI. Aucun document réel publié.
 
 M4 : migrations 0005/0006 appliquées, huit pôles réels, dashboard privé, tâches versionnées, membres et invitations, affectations, sous-tâches, commentaires, liens documentaires filtrés, historique et indicateurs. 5 assertions accès simulées + 2 assertions visibilité documentaire réussies. Restent déploiement fermé, tests intégrés et compléments édition/description, notes de pôles, pagination et audit atomique.
+
+## Changement de périmètre validé par le propriétaire
+Site éditorial uniquement. M4 coordination et M5 CRM/calendrier abandonnées ; M6 ramenée à des pages éditoriales. Retirer routes, interfaces et tables inutiles après vérification. Conserver administration, bibliothèque, éditeur et recette finale. Ne pas ouvrir le site avant validation.
