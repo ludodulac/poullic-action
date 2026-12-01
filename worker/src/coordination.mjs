@@ -1,3 +1,4 @@
+import {canReadDocument} from './access.mjs';
 export async function coordinationRoute(request,env,user,body,json){
  const p=new URL(request.url).pathname,m=request.method;
  if(!p.startsWith('/api/coordination/'))return null;
@@ -9,12 +10,13 @@ export async function coordinationRoute(request,env,user,body,json){
  if(m==='POST'){const d=await body(request);if(typeof d.email!=='string'||d.email.length>254||!/^\S+@\S+\.\S+$/.test(d.email))return json({error:'Invalid email'},400);const id=crypto.randomUUID();await db.prepare("INSERT INTO users(id,email,role,active) VALUES (?,?,'member',1)").bind(id,d.email.trim()).run();return json({id},201)}
  }
  if(p==='/api/coordination/membership'&&m==='POST'&&admin){const d=await body(request);if(typeof d.userId!=='string'||typeof d.poleId!=='string'||typeof d.enabled!=='boolean')return json({error:'Invalid'},400);await db.prepare(d.enabled?'INSERT OR IGNORE INTO pole_members(pole_id,user_id) VALUES (?,?)':'DELETE FROM pole_members WHERE pole_id=? AND user_id=?').bind(d.poleId,d.userId).run();return json({ok:true})}
- const detail=p.match(/^\/api\/coordination\/tasks\/([a-f0-9-]{36})\/(details|comment|subtask|assign)$/);
+ const detail=p.match(/^\/api\/coordination\/tasks\/([a-f0-9-]{36})\/(details|comment|subtask|assign|document)$/);
  if(detail){
  const t=await db.prepare('SELECT * FROM tasks WHERE id=?').bind(detail[1]).first();if(!t||!await allowed(t.pole_id))return json({error:'Not found'},404);
- if(detail[2]==='details'&&m==='GET'){const {results:subtasks}=await db.prepare('SELECT * FROM subtasks WHERE task_id=? ORDER BY id').bind(t.id).all();const {results:comments}=await db.prepare('SELECT id,author_id,body,created_at FROM task_comments WHERE task_id=? ORDER BY created_at LIMIT 100').bind(t.id).all();return json({task:t,subtasks,comments})}
+ if(detail[2]==='details'&&m==='GET'){const {results:subtasks}=await db.prepare('SELECT * FROM subtasks WHERE task_id=? ORDER BY id').bind(t.id).all();const {results:comments}=await db.prepare('SELECT id,author_id,body,created_at FROM task_comments WHERE task_id=? ORDER BY created_at LIMIT 100').bind(t.id).all();const {results:linked}=await db.prepare('SELECT d.*,EXISTS(SELECT 1 FROM document_grants g WHERE g.document_id=d.id AND g.user_id=?) AS granted FROM task_documents td JOIN documents d ON d.id=td.document_id WHERE td.task_id=?').bind(user.id,t.id).all();const documents=linked.filter(d=>canReadDocument(d,user,!!d.granted)).map(d=>({id:d.id,title:d.title}));const {results:history}=await db.prepare("SELECT action,created_at FROM audit WHERE object_id=? ORDER BY created_at DESC LIMIT 50").bind(t.id).all();return json({task:t,subtasks,comments,documents,history})}
  if(m!=='POST')return json({error:'Invalid method'},405);
  const d=await body(request);
+ if(detail[2]==='document'&&admin&&typeof d.documentId==='string'){const doc=await db.prepare('SELECT id FROM documents WHERE id=?').bind(d.documentId).first();if(!doc)return json({error:'Not found'},404);await db.prepare(d.remove===true?'DELETE FROM task_documents WHERE task_id=? AND document_id=?':'INSERT OR IGNORE INTO task_documents(task_id,document_id) VALUES (?,?)').bind(t.id,d.documentId).run();return json({ok:true})}
  if(detail[2]==='comment'&&typeof d.text==='string'&&d.text.trim()&&d.text.length<=2000){await db.prepare('INSERT INTO task_comments VALUES (?,?,?,?,?)').bind(crypto.randomUUID(),t.id,user.id,d.text.trim(),Date.now()).run();return json({ok:true})}
  if(detail[2]==='subtask'){if(typeof d.id==='string'&&typeof d.done==='boolean'){await db.prepare('UPDATE subtasks SET done=? WHERE id=? AND task_id=?').bind(+d.done,d.id,t.id).run();return json({ok:true})}if(typeof d.title==='string'&&d.title.trim()&&d.title.length<=200){await db.prepare('INSERT INTO subtasks(id,task_id,title) VALUES (?,?,?)').bind(crypto.randomUUID(),t.id,d.title.trim()).run();return json({ok:true})}}
  if(detail[2]==='assign'&&admin){if(d.userId!==null&&!await db.prepare('SELECT 1 FROM pole_members pm JOIN users u ON u.id=pm.user_id WHERE pm.pole_id=? AND pm.user_id=? AND u.active=1').bind(t.pole_id,d.userId).first())return json({error:'Invalid assignee'},400);await db.prepare('UPDATE tasks SET assignee_id=?,version=version+1 WHERE id=?').bind(d.userId,t.id).run();return json({ok:true})}
@@ -41,7 +43,7 @@ export async function coordinationRoute(request,env,user,body,json){
  const d=await body(request);
  if(!['todo','doing','done'].includes(d.status)||typeof d.blocked!=='boolean'||!Number.isInteger(d.version))return json({error:'Invalid'},400);
  const r=await db.prepare('UPDATE tasks SET status=?,blocked=?,version=version+1 WHERE id=? AND version=?').bind(d.status,+d.blocked,t.id,d.version).run();
- return r.meta.changes===1?json({ok:true}):json({error:'Conflict'},409);
+ if(r.meta.changes!==1)return json({error:'Conflict'},409);await db.prepare('INSERT INTO audit(id,actor_id,action,object_id,created_at) VALUES (?,?,?,?,?)').bind(crypto.randomUUID(),user.id,'task.status',t.id,Date.now()).run();return json({ok:true});
  }
  return json({error:'Not found'},404);
 }
