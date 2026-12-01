@@ -1,15 +1,32 @@
-import {sessionUser} from './access.mjs';
-const headers={'Cache-Control':'no-store','Content-Type':'application/json; charset=utf-8','X-Content-Type-Options':'nosniff','X-Frame-Options':'DENY','Referrer-Policy':'no-referrer'};
-const json=(data,status=200)=>new Response(JSON.stringify(data),{status,headers});
+import {sessionUser,canReadDocument,sameOrigin} from './access.mjs';
+import {hash,cookie,redeem,invite} from './auth.mjs';
+const headers={'Cache-Control':'no-store','Content-Type':'application/json; charset=utf-8','X-Content-Type-Options':'nosniff','X-Frame-Options':'DENY','Referrer-Policy':'no-referrer','Content-Security-Policy':"default-src 'none'; frame-ancestors 'none'"};
+const json=(data,status=200,extra={})=>new Response(JSON.stringify(data),{status,headers:{...headers,...extra}});
+async function body(req){const reader=req.body?.getReader();if(!reader)throw Error('body');let n=0,s='';const dec=new TextDecoder();while(true){const {done,value}=await reader.read();if(done)break;n+=value.length;if(n>4096){await reader.cancel();throw Error('size')}s+=dec.decode(value,{stream:true})}return JSON.parse(s+dec.decode())}
 export default {async fetch(request,env){
- const url=new URL(request.url);
- // Closed until deployment and authentication are explicitly validated.
- if(env.ENABLE_SITE!=='true') return json({error:'Unavailable'},503);
- if(url.pathname==='/api/session' && request.method==='GET'){
-  const user=await sessionUser(request,env.DB);
-  return user?json({user}):json({error:'Unauthorized'},401);
+ try{
+ const url=new URL(request.url),p=url.pathname,m=request.method;
+ if(env.ENABLE_SITE!=='true')return json({error:'Unavailable'},503);
+ if(m==='POST'&&!sameOrigin(request))return json({error:'Forbidden'},403);
+ if(p==='/api/login'&&m==='POST'){const token=await redeem(env.DB,(await body(request)).token);return token?json({ok:true},200,{'Set-Cookie':cookie(token,86400)}):json({error:'Unauthorized'},401)}
+ if(p.startsWith('/api/')||p.startsWith('/media/')){
+ const user=await sessionUser(request,env.DB);
+ if(p==='/api/session'&&m==='GET')return user?json({user}):json({error:'Unauthorized'},401);
+ if(p==='/api/logout'&&m==='POST'){const token=request.headers.get('Cookie')?.match(/(?:^|;\s*)__Host-poullic=([a-f0-9]{64})(?:;|$)/)?.[1];if(token)await env.DB.prepare('DELETE FROM sessions WHERE token_hash=?').bind(await hash(token)).run();return json({ok:true},200,{'Set-Cookie':cookie('',0)})}
+ if(p==='/api/admin/invite'&&m==='POST'&&user?.role==='admin'){const token=await invite(env.DB,(await body(request)).userId);return token?json({token}):json({error:'Not found'},404)}
+ if(p==='/api/admin/revoke'&&m==='POST'&&user?.role==='admin'){const id=(await body(request)).userId;if(typeof id!=='string'||id===user.id)return json({error:'Invalid'},400);await env.DB.batch([env.DB.prepare('UPDATE users SET active=0 WHERE id=?').bind(id),env.DB.prepare('DELETE FROM sessions WHERE user_id=?').bind(id),env.DB.prepare('DELETE FROM invitations WHERE user_id=?').bind(id)]);return json({ok:true})}
+ const match=p.match(/^\/media\/([a-zA-Z0-9_-]{1,100})$/);
+ if(match&&(m==='GET'||m==='HEAD')){
+ const d=await env.DB.prepare('SELECT * FROM documents WHERE id=?').bind(match[1]).first();
+ const grant=d&&user?await env.DB.prepare('SELECT 1 FROM document_grants WHERE document_id=? AND user_id=?').bind(d.id,user.id).first():null;
+ if(!canReadDocument(d,user,!!grant))return json({error:'Not found'},404);
+ const obj=m==='HEAD'?await env.MEDIA.head(d.object_key):await env.MEDIA.get(d.object_key);
+ if(!obj)return json({error:'Not found'},404);
+ return new Response(m==='HEAD'?null:obj.body,{headers:{...headers,'Content-Type':'application/octet-stream','Content-Disposition':'attachment','Content-Length':String(obj.size),'Accept-Ranges':'none'}});
  }
- if(url.pathname.startsWith('/api/') || url.pathname.startsWith('/media/')) return json({error:'Not found'},404);
- if(request.method!=='GET' && request.method!=='HEAD') return json({error:'Method not allowed'},405);
+ return json({error:'Not found'},404);
+ }
+ if(m!=='GET'&&m!=='HEAD')return json({error:'Method not allowed'},405);
  return env.ASSETS.fetch(request);
+ }catch{return json({error:'Request failed'},400)}
 }};

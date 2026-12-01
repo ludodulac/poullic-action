@@ -1,3 +1,3 @@
 # Poullic Action
-Socle M2 non déployable tel quel. Tests locaux : node --test tests/*.test.mjs.
-Configuration exemple uniquement ; aucun identifiant réel. Ne pas activer ENABLE_SITE avant validation de l'authentification, des quotas et des accès. La création de comptes, l'émission/révocation des sessions et les routes médias restent à implémenter. Aucun contenu citoyen réel dans ce dépôt public.
+Socle M2 fermé par défaut. Tests : node --test tests/*.test.mjs.
+Authentification par codes individuels aléatoires à usage unique, valables 15 minutes, transmis hors site par un administrateur ; session 24 h. Amorçage du premier compte et émission du premier code par opérateur D1 autorisé, hors dépôt. Aucun mot de passe partagé. Avant activation : limiter les requêtes login au niveau Cloudflare, tester concurrence D1, sessions, révocation, CPU, accès R2 et quotas. Routes médias GET/HEAD avec contrôle ACL, téléchargement uniquement ; Range ignoré (réponse entière), aperçu PDF et Range à traiter M3. Navigation préparatoire non interactive, publication M3. Ne pas activer ENABLE_SITE ni créer de ressources avant contrôle facturation. Aucun identifiant réel.

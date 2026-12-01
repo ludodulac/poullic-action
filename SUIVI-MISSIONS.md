@@ -1,7 +1,7 @@
 # Suivi des missions — Poullic Action
 2026-12-01
 - M1 Audit et architecture : inventaire Cloudflare et lecture ciblée des 8 fichiers source effectués ; dépôt cible vide/public confirmé ; architecture proposée et référence rédigée. Facturation non accessible (403 Billing Read), documentation des quotas à confirmer. Aucun déploiement ni création de ressources. Audit ciblé, pas de test d'exécution de la source.
-- M2 À faire : socle Worker/assets, D1/R2 dédiés après contrôle existence et gratuité, authentification individuelle, révocation, ACL, site public vide non publié, tests sécurité initiaux.
+- M2 Code de fondation enregistré : migrations, sessions, invitations à usage unique, révocation, ACL GET/HEAD, rubriques publiques préparatoires. Activation bloquée. Restent tests d'intégration D1/R2, limitation login, amorçage administrateur, contrôle facturation et création ressources. Aucun déploiement. M2 non validée en production.
 - M3 À faire : éditeur blocs/colonnes, publication, bibliothèque, import multipart 200 Mio, quotas, recherche, PDF ouvrir/télécharger, tests accès direct.
 - M4 À faire : 8 pôles, tableau de bord, missions, sous-tâches, commentaires, historique, documents.
 - M5 À faire : CRM, relances, calendrier, chronologie et liens.
