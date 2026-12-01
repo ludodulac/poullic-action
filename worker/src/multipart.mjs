@@ -24,6 +24,7 @@ export async function abortUpload(db,bucket,user,id){
  const lock=await db.prepare("UPDATE uploads SET state='aborting' WHERE id=? AND state IN ('reserved','uploading')").bind(id).run();
  if(lock.meta.changes!==1)throw Error('Busy');
  if(u.multipart_id)await bucket.resumeMultipartUpload(u.object_key,u.multipart_id).abort();
+ else if(u.state==='uploading')throw Error('Start in progress; cleanup will retry');
  await db.prepare("DELETE FROM uploads WHERE id=? AND state='aborting'").bind(id).run();
 }
 
@@ -38,8 +39,11 @@ export async function finalizeUpload(db,bucket,user,id,input){
  if(lock.meta.changes!==1)throw Error('Busy');
  const object=await bucket.resumeMultipartUpload(u.object_key,u.multipart_id).complete(parts);
  if(object.size!==u.size_bytes){await bucket.delete(u.object_key);await db.prepare("DELETE FROM uploads WHERE id=? AND state='finalizing'").bind(id).run();throw Error('Size mismatch')}
+ const prefix=await bucket.get(u.object_key,{range:{offset:0,length:Math.min(5,u.size_bytes)}});
+ const signature=prefix?new TextDecoder().decode(await prefix.arrayBuffer()):'';
+ const mime=signature==='%PDF-'?'application/pdf':'application/octet-stream';
  await db.batch([
- db.prepare("INSERT INTO documents(id,object_key,title,visibility,status,size_bytes,category) SELECT id,object_key,?,'private','draft',size_bytes,? FROM uploads WHERE id=? AND state='finalizing'").bind(title.trim(),category,id),
+ db.prepare("INSERT INTO documents(id,object_key,title,visibility,status,size_bytes,category,mime_type) SELECT id,object_key,?,'private','draft',size_bytes,?,? FROM uploads WHERE id=? AND state='finalizing'").bind(title.trim(),category,mime,id),
  db.prepare("DELETE FROM uploads WHERE id=? AND state='finalizing'").bind(id)
  ]);
  return {id,status:'draft',visibility:'private'};
