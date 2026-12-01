@@ -44,3 +44,19 @@ export async function finalizeUpload(db,bucket,user,id,input){
  ]);
  return {id,status:'draft',visibility:'private'};
 }
+
+export async function cleanupExpired(db,bucket,now=Date.now()){
+ const {results}=await db.prepare("SELECT * FROM uploads WHERE expires_at<? ORDER BY expires_at LIMIT 20").bind(now-3600000).all();
+ let removed=0,failed=0;
+ for(const u of results){
+ try{
+ const lock=await db.prepare("UPDATE uploads SET state='aborting' WHERE id=? AND expires_at<?").bind(u.id,now-3600000).run();
+ if(lock.meta.changes!==1)continue;
+ if(u.multipart_id){try{await bucket.resumeMultipartUpload(u.object_key,u.multipart_id).abort()}catch(e){if(!/not found|does not exist|NoSuchUpload/i.test(String(e)))throw e}}
+ const doc=await db.prepare('SELECT id FROM documents WHERE object_key=?').bind(u.object_key).first();
+ if(!doc)await bucket.delete(u.object_key);
+ await db.prepare("DELETE FROM uploads WHERE id=? AND state='aborting'").bind(u.id).run();removed++;
+ }catch{failed++}
+ }
+ return {removed,failed};
+}
