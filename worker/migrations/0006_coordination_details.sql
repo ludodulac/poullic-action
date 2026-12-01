@@ -1,0 +1,5 @@
+ALTER TABLE tasks ADD COLUMN blocked INTEGER NOT NULL DEFAULT 0 CHECK(blocked IN (0,1));
+CREATE TABLE subtasks(id TEXT PRIMARY KEY,task_id TEXT NOT NULL REFERENCES tasks(id) ON DELETE CASCADE,title TEXT NOT NULL,done INTEGER NOT NULL DEFAULT 0 CHECK(done IN (0,1)));
+CREATE TABLE task_comments(id TEXT PRIMARY KEY,task_id TEXT NOT NULL REFERENCES tasks(id) ON DELETE CASCADE,author_id TEXT NOT NULL REFERENCES users(id),body TEXT NOT NULL,created_at INTEGER NOT NULL);
+CREATE TABLE task_documents(task_id TEXT NOT NULL REFERENCES tasks(id) ON DELETE CASCADE,document_id TEXT NOT NULL REFERENCES documents(id) ON DELETE CASCADE,PRIMARY KEY(task_id,document_id));
+INSERT INTO poles(id,title) VALUES ('legal','Juridique'),('science','Scientifique'),('health','Sanitaire et environnemental'),('institutions','Institutionnel'),('mobilization','Mobilisation citoyenne'),('media','Communication et médias'),('national','Coordination nationale'),('funding','Financement');
