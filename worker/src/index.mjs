@@ -1,3 +1,4 @@
+import {cleanupExpired} from './multipart.mjs';
 import {pageRoute} from './page-routes.mjs';
 import {libraryRoute} from './library-routes.mjs';
 import {sessionUser,canReadDocument,sameOrigin} from './access.mjs';
@@ -5,7 +6,7 @@ import {hash,cookie,redeem,invite} from './auth.mjs';
 const headers={'Cache-Control':'no-store','Content-Type':'application/json; charset=utf-8','X-Content-Type-Options':'nosniff','X-Frame-Options':'DENY','Referrer-Policy':'no-referrer','Content-Security-Policy':"default-src 'none'; frame-ancestors 'none'"};
 const json=(data,status=200,extra={})=>new Response(JSON.stringify(data),{status,headers:{...headers,...extra}});
 async function body(req,max=4096){const reader=req.body?.getReader();if(!reader)throw Error('body');let n=0,s='';const dec=new TextDecoder();while(true){const {done,value}=await reader.read();if(done)break;n+=value.length;if(n>max){await reader.cancel();throw Error('size')}s+=dec.decode(value,{stream:true})}return JSON.parse(s+dec.decode())}
-export default {async fetch(request,env){
+export default {async scheduled(event,env,ctx){ctx.waitUntil(cleanupExpired(env.DB,env.MEDIA))},async fetch(request,env){
  try{
  const url=new URL(request.url),p=url.pathname,m=request.method;
  if(env.ENABLE_SITE!=='true')return json({error:'Unavailable'},503);
