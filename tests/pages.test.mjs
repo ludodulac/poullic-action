@@ -1,0 +1,10 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {validatePage,publicPage} from '../worker/src/pages.mjs';
+const block=(text,visible=true)=>({type:'text',text,visible});
+const section=(blocks,visible=true)=>({visible,columns:[{blocks}]});
+test('hidden sections and blocks omitted',()=>{const p=validatePage({title:'Test',sections:[section([block('public'),block('secret',false)]),section([block('hidden')],false)]});assert.deepEqual(publicPage(p).sections.flatMap(s=>s.columns.flatMap(c=>c.blocks.map(b=>b.text))),['public'])});
+test('invalid document identifier rejected',()=>assert.throws(()=>validatePage({title:'Test',sections:[section([{type:'document',text:'x',documentId:'../secret'}])]})));
+test('unsupported HTML block rejected',()=>assert.throws(()=>validatePage({title:'Test',sections:[section([{type:'html',text:'<script>'}])]})));
+test('four columns rejected',()=>assert.throws(()=>validatePage({title:'Test',sections:[{columns:Array.from({length:4},()=>({blocks:[]}))}]})));
+test('text preserved literally',()=>{const p=validatePage({title:'Test',sections:[section([block('<script>')])]});assert.equal(publicPage(p).sections[0].columns[0].blocks[0].text,'<script>')});
