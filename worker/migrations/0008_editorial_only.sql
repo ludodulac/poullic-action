@@ -1,0 +1,1 @@
+DROP TABLE task_documents; DROP TABLE task_comments; DROP TABLE subtasks; DROP TABLE tasks; DROP TABLE interactions; DROP TABLE contacts; DROP TABLE events; DROP TABLE chronology; DROP TABLE pole_members; DROP TABLE poles;
