@@ -1,4 +1,3 @@
-import {coordinationRoute} from './coordination.mjs';
 import {cleanupExpired} from './multipart.mjs';
 import {pageRoute} from './page-routes.mjs';
 import {libraryRoute} from './library-routes.mjs';
@@ -15,7 +14,6 @@ export default {async scheduled(event,env,ctx){ctx.waitUntil(cleanupExpired(env.
  if(p==='/api/login'&&m==='POST'){const bucket=Math.floor(Date.now()/60000);const limit=await env.DB.prepare('INSERT INTO login_limits(bucket,attempts) VALUES (?,1) ON CONFLICT(bucket) DO UPDATE SET attempts=attempts+1 WHERE attempts<30 RETURNING attempts').bind(bucket).first();if(!limit)return json({error:'Try later'},429);await env.DB.prepare('DELETE FROM login_limits WHERE bucket<?').bind(bucket-60).run();const token=await redeem(env.DB,(await body(request)).token);return token?json({ok:true},200,{'Set-Cookie':cookie(token,86400)}):json({error:'Unauthorized'},401)}
  if(p.startsWith('/api/')||p.startsWith('/media/')){
  const user=await sessionUser(request,env.DB);
- const coordination=await coordinationRoute(request,env,user,body,json);if(coordination)return coordination;
  const page=await pageRoute(request,env,user,body,json);if(page)return page;
  const library=await libraryRoute(request,env,user,body,json);if(library)return library;
  if(p==='/api/session'&&m==='GET')return user?json({user}):json({error:'Unauthorized'},401);
@@ -35,6 +33,7 @@ export default {async scheduled(event,env,ctx){ctx.waitUntil(cleanupExpired(env.
  }
  return json({error:'Not found'},404);
  }
+ if(/^\/coordination(?:\.html|\.js|\.css)?\/?$/.test(p))return json({error:'Not found'},404);
  if(m!=='GET'&&m!=='HEAD')return json({error:'Method not allowed'},405);
  return env.ASSETS.fetch(request);
  }catch{return json({error:'Request failed'},400)}
