@@ -9,7 +9,13 @@ export async function pageRoute(request,env,user,body,json){
  if(m==='GET'){
  if(!row||(!admin&&row.status!=='published'))return json({error:'Not found'},404);
  const page={title:row.title,sections:JSON.parse(row.body_json)};
- return json(admin?{...page,version:row.version,status:row.status}:publicPage(page));
+ if(admin)return json({...page,version:row.version,status:row.status});
+ const visible=publicPage(page);
+ const ids=[...new Set(visible.sections.flatMap(s=>s.columns.flatMap(c=>c.blocks.filter(b=>b.type==='document').map(b=>b.documentId))))];
+ const allowed=new Set();
+ for(let i=0;i<ids.length;i+=50){const batch=ids.slice(i,i+50);const {results}=await env.DB.prepare("SELECT id FROM documents WHERE status='published' AND visibility='public' AND id IN ("+batch.map(()=>'?').join(',')+")").bind(...batch).all();for(const d of results)allowed.add(d.id)}
+ for(const s of visible.sections)for(const c of s.columns)c.blocks=c.blocks.filter(b=>b.type!=='document'||allowed.has(b.documentId));
+ return json(visible);
  }
  if(!admin||m!=='POST')return json({error:'Not found'},404);
  const input=await body(request,524288),page=validatePage(input);
