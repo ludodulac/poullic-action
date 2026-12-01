@@ -16,3 +16,6 @@ database_id = "REPLACE_ONLY_AFTER_APPROVAL"
 [[r2_buckets]]
 binding = "MEDIA"
 bucket_name = "poullic-action-media"
+
+[triggers]
+crons = ["17 * * * *"]
