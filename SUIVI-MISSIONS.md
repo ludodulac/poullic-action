@@ -13,3 +13,5 @@ Lire PROJET-POULLIC-ACTION.md et ce fichier ; vérifier main et ressources réel
 M2 complément : limitation globale login 30/minute, script d'amorçage hors dépôt, quatre tests supplémentaires. Facturation retestée : 403 billing:read manquant. Tests intégration et activation restent bloqués/non validés.
 
 M2 infrastructure : relevé manuel utilisateur Workers Free, R2 Paid, utilisation 1,6 Go-mois, 898 A, 14 170 B, coût 0 USD. API facturation toujours 403. D1 dédiée créée juridiction EU ; R2 Standard WEUR créé, accès managed désactivé et aucun domaine custom. Trois migrations appliquées avec succès, huit tables vérifiées. Aucun Worker déployé, aucun compte réel créé. Tests JS non exécutés. Plafond 2 Go à implémenter M3 avant import. Aucun changement d'abonnement.
+
+M2 Worker poullic-action-api créé avec les trois modules GitHub, bindings D1/R2 dédiés, ENABLE_SITE=false. Upload accepté ; workers.dev et previews désactivés et vérifiés. Assets statiques non transférés à ce stade. Tests JS et intégration non exécutés ; premier administrateur non initialisé. Aucun site publié.
