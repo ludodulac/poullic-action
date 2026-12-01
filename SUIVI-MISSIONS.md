@@ -17,3 +17,5 @@ M2 infrastructure : relevé manuel utilisateur Workers Free, R2 Paid, utilisatio
 M2 Worker poullic-action-api créé avec les trois modules GitHub, bindings D1/R2 dédiés, ENABLE_SITE=false. Upload accepté ; workers.dev et previews désactivés et vérifiés. Assets statiques non transférés à ce stade. Tests JS et intégration non exécutés ; premier administrateur non initialisé. Aucun site publié.
 
 M2 : HTML/CSS transférés via assets upload, headers configurés, binding ASSETS confirmé avec DB et MEDIA. ENABLE_SITE=false, workers.dev et previews désactivés après upload. Premier compte administrateur actif créé en D1, aucun jeton émis avant ouverture contrôlée. Requête SQL réelle réussie ; intégration HTTP et authentification réelle restent à valider. Résultats CI non récupérés indépendamment. Aucun abonnement modifié.
+
+M3 en cours : migration 0004 appliquée en D1, métadonnées et quota 2 Go ; library.mjs et quatre tests ajoutés ; multipart.mjs démarrage, transfert borné 8 Mio et abandon ajoutés. Finalisation, concurrence abandon/transfert, récupération après panne, nettoyage et routes restent à traiter. Aucun déploiement M3 ni test R2 réel à ce stade.
