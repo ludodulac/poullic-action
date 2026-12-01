@@ -9,6 +9,13 @@ export async function libraryRoute(request,env,user,body,json){
  const {results}=await env.DB.prepare("SELECT id,title,category,visibility,status,size_bytes,description,source,document_date FROM documents WHERE (?='' OR category=?) AND (?='' OR instr(lower(title||' '||description||' '||keywords),lower(?))>0) ORDER BY title,id LIMIT 100").bind(category,category,q,q).all();
  return json({documents:results});
  }
+ const publication=p.match(/^\/api\/library\/documents\/([a-f0-9-]{36})\/publication$/);
+ if(publication&&m==='POST'){
+ const d=await body(request);
+ if(!['private','members','public'].includes(d.visibility)||!['draft','published'].includes(d.status))return json({error:'Invalid publication'},400);
+ const r=await env.DB.prepare('UPDATE documents SET visibility=?,status=? WHERE id=?').bind(d.visibility,d.status,publication[1]).run();
+ return r.meta.changes===1?json({ok:true}):json({error:'Not found'},404);
+ }
  const edit=p.match(/^\/api\/library\/documents\/([a-f0-9-]{36})$/);
  if(edit&&m==='POST'){
  const d=await body(request);
