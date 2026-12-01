@@ -9,3 +9,5 @@
 - M7 À faire : tests complets, mobile, sécurité, sauvegardes, RGPD, vérification facturation et quotas, validation humaine avant publication.
 ## Reprise
 Lire PROJET-POULLIC-ACTION.md et ce fichier ; vérifier main et ressources réelles avant mutation. Une branche principale, pas de workflow superflu. Ne jamais écrire dans les autres projets. Ne pas mettre de données sensibles dans GitHub. Bloquer toute activation payante. Consigner chaque résultat réel, tests, commits et blocages ici.
+
+M2 complément : limitation globale login 30/minute, script d'amorçage hors dépôt, quatre tests supplémentaires. Facturation retestée : 403 billing:read manquant. Tests intégration et activation restent bloqués/non validés.

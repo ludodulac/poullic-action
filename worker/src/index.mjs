@@ -8,7 +8,7 @@ export default {async fetch(request,env){
  const url=new URL(request.url),p=url.pathname,m=request.method;
  if(env.ENABLE_SITE!=='true')return json({error:'Unavailable'},503);
  if(m==='POST'&&!sameOrigin(request))return json({error:'Forbidden'},403);
- if(p==='/api/login'&&m==='POST'){const token=await redeem(env.DB,(await body(request)).token);return token?json({ok:true},200,{'Set-Cookie':cookie(token,86400)}):json({error:'Unauthorized'},401)}
+ if(p==='/api/login'&&m==='POST'){const bucket=Math.floor(Date.now()/60000);const limit=await env.DB.prepare('INSERT INTO login_limits(bucket,attempts) VALUES (?,1) ON CONFLICT(bucket) DO UPDATE SET attempts=attempts+1 WHERE attempts<30 RETURNING attempts').bind(bucket).first();if(!limit)return json({error:'Try later'},429);await env.DB.prepare('DELETE FROM login_limits WHERE bucket<?').bind(bucket-60).run();const token=await redeem(env.DB,(await body(request)).token);return token?json({ok:true},200,{'Set-Cookie':cookie(token,86400)}):json({error:'Unauthorized'},401)}
  if(p.startsWith('/api/')||p.startsWith('/media/')){
  const user=await sessionUser(request,env.DB);
  if(p==='/api/session'&&m==='GET')return user?json({user}):json({error:'Unauthorized'},401);
