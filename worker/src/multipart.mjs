@@ -5,13 +5,13 @@ export async function startMultipart(db,bucket,user,id){
  const lock=await db.prepare("UPDATE uploads SET state='uploading' WHERE id=? AND state='reserved'").bind(id).run();
  if(lock.meta.changes!==1)throw Error('Already started');
  let m;
- try{m=await bucket.createMultipartUpload(u.object_key);await db.prepare("UPDATE uploads SET multipart_id=? WHERE id=? AND state='uploading'").bind(m.uploadId,id).run();return {id}}
+ try{m=await bucket.createMultipartUpload(u.object_key);const saved=await db.prepare("UPDATE uploads SET multipart_id=? WHERE id=? AND state='uploading'").bind(m.uploadId,id).run();if(saved.meta.changes!==1)throw Error('Upload cancelled');return {id}}
  catch(e){if(m)await m.abort();await db.prepare("UPDATE uploads SET state='reserved' WHERE id=? AND multipart_id IS NULL").bind(id).run();throw e}
 }
 export async function uploadPart(db,bucket,user,id,part,request){
  const u=await owned(db,user,id);if(u.state!=='uploading'||!u.multipart_id)throw Error('Not ready');
  const expected=expectedPartSize(u.size_bytes,part);
- if(Number(request.headers.get('Content-Length'))!==expected)throw Error('Invalid length');
+ if(request.headers.has('Content-Length')&&Number(request.headers.get('Content-Length'))!==expected)throw Error('Invalid length');
  const reader=request.body?.getReader();if(!reader)throw Error('Missing body');
  const bytes=new Uint8Array(expected);let offset=0;
  while(true){const {done,value}=await reader.read();if(done)break;if(offset+value.length>expected){await reader.cancel();throw Error('Too large')}bytes.set(value,offset);offset+=value.length}
@@ -21,7 +21,7 @@ export async function uploadPart(db,bucket,user,id,part,request){
 }
 export async function abortUpload(db,bucket,user,id){
  const u=await owned(db,user,id);
- const lock=await db.prepare("UPDATE uploads SET state='aborting' WHERE id=? AND state IN ('reserved','uploading')").bind(id).run();
+ const lock=await db.prepare("UPDATE uploads SET state='aborting' WHERE id=? AND (state='reserved' OR (state='uploading' AND multipart_id IS NOT NULL))").bind(id).run();
  if(lock.meta.changes!==1)throw Error('Busy');
  if(u.multipart_id)await bucket.resumeMultipartUpload(u.object_key,u.multipart_id).abort();
  else if(u.state==='uploading')throw Error('Start in progress; cleanup will retry');
@@ -34,7 +34,7 @@ export async function finalizeUpload(db,bucket,user,id,input){
  const {title,category,parts}=input??{};
  if(typeof title!=='string'||!title.trim()||title.length>250||!categories.includes(category))throw Error('Invalid metadata');
  const count=Math.ceil(u.size_bytes/PART_SIZE);
- if(!Array.isArray(parts)||parts.length!==count||parts.some((p,i)=>p.partNumber!==i+1||typeof p.etag!=='string'||!p.etag||p.etag.length>256))throw Error('Invalid parts');
+ if(!Array.isArray(parts)||parts.length!==count||parts.some((p,i)=>!p||p.partNumber!==i+1||typeof p.etag!=='string'||!p.etag||p.etag.length>256))throw Error('Invalid parts');
  const lock=await db.prepare("UPDATE uploads SET state='finalizing' WHERE id=? AND state='uploading'").bind(id).run();
  if(lock.meta.changes!==1)throw Error('Busy');
  const object=await bucket.resumeMultipartUpload(u.object_key,u.multipart_id).complete(parts);
