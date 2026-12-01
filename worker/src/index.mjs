@@ -24,7 +24,8 @@ export default {async fetch(request,env){
  if(!canReadDocument(d,user,!!grant))return json({error:'Not found'},404);
  const obj=m==='HEAD'?await env.MEDIA.head(d.object_key):await env.MEDIA.get(d.object_key);
  if(!obj)return json({error:'Not found'},404);
- return new Response(m==='HEAD'?null:obj.body,{headers:{...headers,'Content-Type':'application/octet-stream','Content-Disposition':'attachment','Content-Length':String(obj.size),'Accept-Ranges':'none'}});
+ const filename=encodeURIComponent(d.title.replace(/[\r\n]/g,'').slice(0,200));
+ return new Response(m==='HEAD'?null:obj.body,{headers:{...headers,'Content-Type':'application/octet-stream','Content-Disposition':"attachment; filename*=UTF-8''"+filename,'Content-Length':String(obj.size),'Accept-Ranges':'none'}});
  }
  return json({error:'Not found'},404);
  }
