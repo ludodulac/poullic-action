@@ -17,7 +17,7 @@ function toOriginalBlock(b){
 async function init(){try{
  const r=await fetch('/api/site/state',{cache:'no-store'});if(!r.ok)throw Error('Pages indisponibles');const {state:data}=await r.json();const pages=data.pages;
   const list=pages.map(p=>({
-   id:p.slug||p.id,name:p.title,group:"page",placement:(p.slug==="boutique-peluches"&&p.title==="Boutique peluches")?"none":p.placement||"menu",
+   id:p.slug||p.id,name:p.title,group:"page",placement:p.placement||"menu",
    visibility:"published",blocks:(p.blocks||[]).map(toOriginalBlock)
   }));
   const homePage=pages.find(p=>p.id===data.homeId),homeId=homePage?.slug||list[0]?.id||"accueil";
