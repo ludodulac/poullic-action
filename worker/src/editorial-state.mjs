@@ -1,6 +1,6 @@
 export function mediaReferences(state,id,publishedOnly=false){
  const pattern='/media/'+id;
- function has(b){return b&&((b.mediaId===id)||['url','src','href'].some(k=>typeof b[k]==='string'&&b[k].split('?')[0].endsWith(pattern))||(Array.isArray(b.columns)&&b.columns.some(c=>Array.isArray(c)&&c.some(has))));}
+ function has(b){return b&&(!publishedOnly||b.hideOnSite!==true)&&((b.mediaId===id)||['url','src','href'].some(k=>typeof b[k]==='string'&&b[k].split('?')[0].endsWith(pattern))||(Array.isArray(b.columns)&&b.columns.some(c=>Array.isArray(c)&&c.some(has))));}
  return state.pages.filter(p=>(!publishedOnly||p.status==='published')&&p.blocks.some(has)).map(({id,title,slug,status})=>({id,title,slug,status}));
 }
 function projectBlock(b){
