@@ -1,3 +1,8 @@
+export function mediaReferences(state,id,publishedOnly=false){
+ const pattern='/media/'+id;
+ function has(b){return b&&((b.mediaId===id)||['url','src','href'].some(k=>typeof b[k]==='string'&&b[k].split('?')[0].endsWith(pattern))||(Array.isArray(b.columns)&&b.columns.some(c=>Array.isArray(c)&&c.some(has))));}
+ return state.pages.filter(p=>(!publishedOnly||p.status==='published')&&p.blocks.some(has)).map(({id,title,slug,status})=>({id,title,slug,status}));
+}
 function projectBlock(b){
  if(!b||typeof b!=='object'||b.hideOnSite===true)return null;
  const out={...b};
@@ -15,6 +20,13 @@ export function validateState(s){
  if(typeof p.id!=='string'||!p.id||p.id.length>100||ids.has(p.id)||typeof p.slug!=='string'||!/^[a-z0-9-]{1,80}$/.test(p.slug)||slugs.has(p.slug)||typeof p.title!=='string'||!p.title.trim()||p.title.length>250||!['draft','hidden','published','private'].includes(p.status)||!['menu','footer','none'].includes(p.placement)||!Array.isArray(p.blocks))throw Error('Invalid page');
  ids.add(p.id);slugs.add(p.slug);
  }
+ let count=0;
+ function check(b,depth=0){
+ if(!b||typeof b!=='object'||Array.isArray(b)||depth>8||++count>10000||typeof b.type!=='string')throw Error('Invalid block');
+ for(const k of ['url','src','href'])if(b[k]&&(!/^(https?:\/\/|\/[^/]|#|mailto:|tel:)/i.test(b[k])))throw Error('Invalid URL');
+ if(b.columns!==undefined){if(!Array.isArray(b.columns)||b.columns.length>6)throw Error('Invalid columns');for(const c of b.columns){if(!Array.isArray(c))throw Error('Invalid column');for(const child of c)check(child,depth+1)}}
+ }
+ for(const p of s.pages)for(const b of p.blocks)check(b);
  if(s.homeId&&!ids.has(s.homeId))throw Error('Invalid home');
  return {title:s.title,tagline:s.tagline,homeId:s.homeId||'',pages:s.pages};
 }
