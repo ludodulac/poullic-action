@@ -1,0 +1,38 @@
+/* Le site visible reprend les CSS du site visiteur Célébrations,
+   sans la navigation célébrations/membres/langues. */
+#member-connection,#public-language-control,#stage-navigation,#celebration-shortcuts{display:none!important}
+#site-title{display:inline-block}
+#stage-main:empty{min-height:180px}
+
+/* Identité permanente, à côté de Menu, dans la barre collante d'origine.
+   L'ancien en-tête vertical qui gaspillait l'espace a été supprimé. */
+.site-menu-bar .site-menu-group{display:flex;align-items:center;gap:clamp(9px,1.8vw,18px);min-width:0;max-width:100%;flex:1 1 auto}
+.site-menu-bar .ej-menu-site-title{
+ display:block;min-width:0;max-width:100%;font:600 clamp(16px,2.1vw,22px)/1.25 Georgia,serif;
+ color:#293746;letter-spacing:-.01em;overflow-wrap:anywhere;
+}
+@media(max-width:600px){
+ .site-menu-bar .site-menu-group{gap:10px}
+ .site-menu-bar .ej-menu-site-title{font-size:clamp(15px,4vw,19px)}
+ .site-menu-bar .menu-toggle{flex:none}
+}
+
+/* Le titre public conduit à la page d'accueil et recharge le site. */
+.site-menu-bar a.ej-site-home-link{
+ text-decoration:none;cursor:pointer;
+}
+.site-menu-bar a.ej-site-home-link:hover{text-decoration:underline;text-underline-offset:4px}
+.site-menu-bar a.ej-site-home-link:focus-visible{outline:3px solid #39789f;outline-offset:3px;border-radius:4px}
+
+/* Liens de lecture Biblaw : liens discrets, insérés via un bloc Lien standard et modifiables dans l’éditeur. */
+#stage-main a.trial-button[href*="ludodulac.github.io/Biblaw/?psaume="]{
+  display:inline-flex!important;align-items:center;justify-content:flex-start;
+  width:auto;max-width:100%;font-size:12px!important;line-height:1.4;
+  padding:2px 0!important;margin:0!important;
+  background:transparent!important;border:0!important;border-radius:0!important;
+  color:#607080!important;box-shadow:none!important;text-decoration:underline;
+  text-underline-offset:3px;overflow-wrap:anywhere;
+}
+#stage-main a.trial-button[href*="ludodulac.github.io/Biblaw/?psaume="]:hover{
+  color:#364d68!important;text-decoration-thickness:2px;
+}
