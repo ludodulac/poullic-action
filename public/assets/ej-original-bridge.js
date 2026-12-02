@@ -46,7 +46,7 @@ function toOriginal(state){
 }
 function toSiteBlock(b){
  if(b.kind==="section"||b.type==="section")return {
-  type:"section",id:String(b.id),layout:b.layout==="columns"?"columns":"single",
+  ...b,type:"section",id:String(b.id),layout:b.layout==="columns"?"columns":"single",
   presentation:b.presentation||"",style:b.style||{},
   columnAlignments:b.columnAlignments||["top","top"],
   columnButtonLayouts:b.columnButtonLayouts||["stack","stack"],
@@ -56,7 +56,7 @@ function toSiteBlock(b){
  const type=b.kind==="button"?"button":b.kind||b.type||"text";
  const url=String(["image","audio"].includes(type)?b.src||b.url||"":b.href||b.url||b.src||"");
  const mediaId=idFromURL(url)||String(b.mediaId||"");
- return {id:String(b.id||crypto.randomUUID()),type,text:String(b.text||""),
+ return {...b,id:String(b.id||crypto.randomUUID()),type,text:String(b.text||""),
   url,mediaId,align:b.align||"left",level:b.level||"h2",
   alt:b.alt||"",caption:b.caption||"",left:b.left||"",right:b.right||"",
   hideOnSite:b.hideOnSite===true,rich:b.rich||"",bold:b.bold===true,
@@ -76,7 +76,7 @@ function toSite(db){
  const used=new Set();
  for(const p of pages){let slug=p.slug,i=2;while(used.has(slug)){slug=(p.slug.slice(0,70)+"-"+i++).slice(0,80)}p.slug=slug;used.add(slug)}
  return {title:meta.title,tagline:meta.tagline,
-  homeId:pages.some(p=>p.id===db.siteHomeId)?db.siteHomeId:pages[0]?.id||"accueil",pages};
+  homeId:pages.some(p=>p.id===db.siteHomeId)?db.siteHomeId:pages[0]?.id||"",pages};
 }
 async function request(path,init={}){
  const binary=init.body&&(init.body instanceof Blob||init.body instanceof ArrayBuffer);
@@ -118,7 +118,7 @@ function queueSave(snapshot){
 }
 async function detailedMedia(){
  const {documents}=await request('/api/library/documents');
- return documents.map(d=>({id:d.id,name:d.title,type:d.mime_type,size:d.size_bytes,visibility:d.visibility,status:d.status}));
+ return documents.map(d=>({id:d.id,name:d.title,type:d.mime_type,size:d.size_bytes,visibility:d.visibility,status:d.status,uses:d.uses||[],url:API+'/media/'+d.id}));
 }
 async function listMedia(){
  return (await detailedMedia()).map(m=>({...m,type:m.type.startsWith('image/')?'image':m.type.startsWith('audio/')?'audio':m.type.startsWith('video/')?'video':m.type==='application/pdf'?'pdf':'file',src:API+'/media/'+m.id+'?open=1'}));
