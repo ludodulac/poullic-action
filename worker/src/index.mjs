@@ -1,5 +1,5 @@
 import {inlineTypes} from './media-types.mjs';
-import {editorialRoute} from './editorial-state.mjs';
+import {editorialRoute,mediaReferences} from './editorial-state.mjs';
 import {cleanupExpired} from './multipart.mjs';
 import {pageRoute} from './page-routes.mjs';
 import {libraryRoute} from './library-routes.mjs';
@@ -27,7 +27,9 @@ export default {async scheduled(event,env,ctx){ctx.waitUntil(cleanupExpired(env.
  if(match&&(m==='GET'||m==='HEAD')){
  const d=await env.DB.prepare('SELECT * FROM documents WHERE id=?').bind(match[1]).first();
  const grant=d&&user?await env.DB.prepare('SELECT 1 FROM document_grants WHERE document_id=? AND user_id=?').bind(d.id,user.id).first():null;
- if(!canReadDocument(d,user,!!grant))return json({error:'Not found'},404);
+ let allowed=canReadDocument(d,user,!!grant);
+ if(d&&!allowed){const row=await env.DB.prepare('SELECT state_json FROM editorial_state WHERE id=1').first();allowed=!!row&&mediaReferences(JSON.parse(row.state_json),d.id,true).length>0;}
+ if(!allowed)return json({error:'Not found'},404);
  const obj=m==='HEAD'?await env.MEDIA.head(d.object_key):await env.MEDIA.get(d.object_key);
  if(!obj)return json({error:'Not found'},404);
  const inline=url.searchParams.get('download')!=='1'&&inlineTypes.has(d.mime_type);
@@ -38,6 +40,13 @@ export default {async scheduled(event,env,ctx){ctx.waitUntil(cleanupExpired(env.
  }
  if(/^\/coordination(?:\.html|\.js|\.css)?\/?$/.test(p))return json({error:'Not found'},404);
  if(m!=='GET'&&m!=='HEAD')return json({error:'Method not allowed'},405);
- return env.ASSETS.fetch(request);
+ const response=await env.ASSETS.fetch(request);
+ if(!response.ok)return response;
+ const h=new Headers(response.headers);
+ const type=p==='/'||p.endsWith('.html')?'text/html; charset=utf-8':p.endsWith('.js')?'application/javascript; charset=utf-8':p.endsWith('.css')?'text/css; charset=utf-8':null;
+ if(type){h.set('Content-Type',type);h.delete('Content-Disposition');}
+ h.set('X-Content-Type-Options','nosniff');
+ h.set('Content-Security-Policy',"default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' https: data: blob:; media-src 'self' https: blob:; frame-src https:; object-src 'none'; frame-ancestors 'none'; base-uri 'self'; form-action 'self'");
+ return new Response(response.body,{status:response.status,headers:h});
  }catch{return json({error:'Request failed'},400)}
 }};
