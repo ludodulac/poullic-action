@@ -1428,7 +1428,7 @@ return {categoryAbbreviation,mountMemberDirectoryAdmin};
 })();
 const m7=(()=>{
 // M011-C: transient editorial workspace over the canonical M005 domain.
-// It NEVER writes to localStorage, D1, R2, the legacy editor state or a Worker.
+// It NEVER writes to sessionStorage, D1, R2, the legacy editor state or a Worker.
 // IDs created here are provisional; a trusted server must allocate final IDs.
 const {
   createCelebrationSpace, addSpaceToCelebration, getCelebrationSpaces,
@@ -2919,7 +2919,7 @@ const KEY=STAGE_SEED?'celebrations-demo-preparation-'+String(STAGE_SEED.celebrat
 const seed={"pages":[{"id":"accueil","name":"Accueil","group":"page","placement":"menu","visibility":"published","blocks":[]}]};
 const clone=o=>JSON.parse(JSON.stringify(o));
 await window.EJBridge?.prepare?.(KEY,seed);
-const localEditorState=createEditorState({STAGE_SEED,KEY,seed,clone,storage:localStorage,search:location.search});
+const localEditorState=createEditorState({STAGE_SEED,KEY,seed,clone,storage:sessionStorage,search:location.search});
 let db=localEditorState.db;
 const {stageTab,stageActive}=localEditorState;
 let tab=STAGE_SEED?stageTab:'pages',id=stageActive?.id||'home',
@@ -2937,7 +2937,7 @@ let adminMembersEnabled=false,adminModeLoaded=false,adminModeRevision=null;
 // M028: browser-only display preference. No server writes or content changes.
 const LANGUAGE_TOOLS_PREF='celebrations-admin-show-language-tools-v1';
 let adminLanguagesVisible=false;
-try{adminLanguagesVisible=localStorage.getItem(LANGUAGE_TOOLS_PREF)==='1'}catch{}
+try{adminLanguagesVisible=sessionStorage.getItem(LANGUAGE_TOOLS_PREF)==='1'}catch{}
 async function loadAdminMode(){
  if(!IS_STAGE)return;
  try{
@@ -2975,12 +2975,12 @@ function normalizeLocalization(saved){
  return {registry,pages};
 }
 let editorLocalization;
-try{editorLocalization=normalizeLocalization(JSON.parse(localStorage.getItem(LOCALIZATION_KEY)||'null'))}
+try{editorLocalization=normalizeLocalization(JSON.parse(sessionStorage.getItem(LOCALIZATION_KEY)||'null'))}
 catch{editorLocalization=emptyLocalization()}
 let celebrationMetadata={};
 let editingLanguageId='fr',localeView=null,localeCanonical=null,localeLangId=null;
 function clearLocaleView(){localeView=null;localeCanonical=null;localeLangId=null}
-function saveLocalizationLocal(){localStorage.setItem(LOCALIZATION_KEY,JSON.stringify(editorLocalization))}
+function saveLocalizationLocal(){sessionStorage.setItem(LOCALIZATION_KEY,JSON.stringify(editorLocalization))}
 function localizedLabel(p){
  if(!['page','celebration'].includes(p?.group)||editingLanguageId==='fr')return p?.name||'';
  return editorLocalization.pages[p.id]?.[editingLanguageId]?.name||p.name;
@@ -3021,7 +3021,7 @@ function currentDateForDraft(entry){
  if(!entry)return '';
  if(entry.id===String(window.__PREPARATION_SEED__?.celebrationId))return currentDates().wednesday||entry.date||'';
  try{
-  const saved=JSON.parse(localStorage.getItem('celebrations-demo-preparation-'+entry.id)||'null');
+  const saved=JSON.parse(sessionStorage.getItem('celebrations-demo-preparation-'+entry.id)||'null');
   return saved?.celebrationDates?.wednesday||entry.date||'';
  }catch{return entry.date||''}
 }
@@ -3031,11 +3031,11 @@ function savePlannedTitle(id,title){
  const rows=plannedEntries(),entry=rows.find(x=>x.id===id);
  if(!entry)return false;
  entry.title=value;entry.customTitle=true;
- try{localStorage.setItem(PLANS_KEY,JSON.stringify(rows));return true}catch{return false}
+ try{sessionStorage.setItem(PLANS_KEY,JSON.stringify(rows));return true}catch{return false}
 }
 function plannedEntries(){
  try{
-  const values=JSON.parse(localStorage.getItem(PLANS_KEY)||'[]');
+  const values=JSON.parse(sessionStorage.getItem(PLANS_KEY)||'[]');
   if(!Array.isArray(values))return [];
   const drafts=values.filter(p=>p&&editorPageModel.validPlannedId(p.id)).slice(0,100);
   // Correct the old automatic Ouriel 2028 after Raphaël 2027, while leaving
@@ -3059,14 +3059,14 @@ function openCelebration(ref){
 function restoreShared(){
  if(!IS_STAGE)return;
  try{
-  const saved=JSON.parse(localStorage.getItem(SHARED_KEY)||'null');
+  const saved=JSON.parse(sessionStorage.getItem(SHARED_KEY)||'null');
   editorPageCommands.restoreSharedPages(db,saved);
  }catch{}
 }
 function saveShared(){
  if(!IS_STAGE)return;
- let before={};try{before=JSON.parse(localStorage.getItem(SHARED_KEY)||'{}')}catch{}
- localStorage.setItem(SHARED_KEY,JSON.stringify(editorPageCommands.sharedSnapshot(db,before)));
+ let before={};try{before=JSON.parse(sessionStorage.getItem(SHARED_KEY)||'{}')}catch{}
+ sessionStorage.setItem(SHARED_KEY,JSON.stringify(editorPageCommands.sharedSnapshot(db,before)));
 }
 function validWednesday(value){
  if(!/^\d{4}-\d{2}-\d{2}$/.test(value))return false;
@@ -3200,7 +3200,7 @@ function updateDate(key,value){
    if(entry){
     entry.date=value;
     if(!entry.customTitle)entry.title=proposedTitle(entry.archangel,value,drafts[drafts.indexOf(entry)-1]);
-    localStorage.setItem(PLANS_KEY,JSON.stringify(drafts));
+    sessionStorage.setItem(PLANS_KEY,JSON.stringify(drafts));
    }
   }catch{}
  }
@@ -3281,7 +3281,7 @@ async function migrateEmbeddedImages(){
  if(changes.length){
   for(const {block,asset} of changes){block.assetId=asset.id;block.src=''}
   // If the quota blocks draft saving, retain source data to avoid losing the image.
-  try{localStorage.setItem(KEY,JSON.stringify(db))}
+  try{sessionStorage.setItem(KEY,JSON.stringify(db))}
   catch{for(const {block,original} of changes){block.src=original;delete block.assetId}}
  }
 }
@@ -3403,10 +3403,10 @@ function chooseFile(x){
 // and every other saved staging celebration on this same browser/origin.
 function savedPageSets(){
  const all=[{key:KEY,pages:db.pages||[]}];
- for(let i=0;i<localStorage.length;i++){
-  const key=localStorage.key(i);
+ for(let i=0;i<sessionStorage.length;i++){
+  const key=sessionStorage.key(i);
   if(key===KEY||!(key==='ej-original-editor-v1'||key?.startsWith('celebrations-demo-preparation-')))continue;
-  try{const obj=JSON.parse(localStorage.getItem(key));if(Array.isArray(obj?.pages))all.push({key,pages:obj.pages})}catch{}
+  try{const obj=JSON.parse(sessionStorage.getItem(key));if(Array.isArray(obj?.pages))all.push({key,pages:obj.pages})}catch{}
  }
  return all;
 }
@@ -3542,7 +3542,7 @@ async function uploadLargeMp3(file,onProgress){
  const fingerprint=[...new Uint8Array(digest)].map(byte=>byte.toString(16).padStart(2,'0')).join('');
  const localKey='celebrations-mp3-resume-v1:'+fingerprint;
  let saved=null;
- try{saved=JSON.parse(localStorage.getItem(localKey)||'null')}catch{}
+ try{saved=JSON.parse(sessionStorage.getItem(localKey)||'null')}catch{}
  const endpoint=action=>'/api/editor-media?action='+action;
  async function command(action,payload){
   const response=await fetch(endpoint(action),{
@@ -3558,10 +3558,10 @@ async function uploadLargeMp3(file,onProgress){
   return data;
  }
  function keep(){
-  try{localStorage.setItem(localKey,JSON.stringify(saved))}catch{}
+  try{sessionStorage.setItem(localKey,JSON.stringify(saved))}catch{}
  }
  function finish(result){
-  localStorage.removeItem(localKey);
+  sessionStorage.removeItem(localKey);
   return result.item;
  }
  if(saved?.id&&saved?.uploadId){
@@ -3569,11 +3569,11 @@ async function uploadLargeMp3(file,onProgress){
    const info=await command('mpu-status',{id:saved.id,uploadId:saved.uploadId});
    if(info.completed)return {ok:true,item:finish(info),revision:info.revision};
    if(info.size!==file.size||info.name!==normalizedName){
-    saved=null;try{localStorage.removeItem(localKey)}catch{}
+    saved=null;try{sessionStorage.removeItem(localKey)}catch{}
    }
   }catch(error){
    if([404,410].includes(error.status)){
-    saved=null;try{localStorage.removeItem(localKey)}catch{}
+    saved=null;try{sessionStorage.removeItem(localKey)}catch{}
    }else throw error;
   }
  }
@@ -3714,7 +3714,7 @@ async function deleteGlobalMedia(media){
  status.textContent='✓ Média inutilisé supprimé du catalogue';render();
 }
 
-try{hiddenFileIds=new Set(JSON.parse(localStorage.getItem('celebrations-files-hidden-v1')||'[]'))}catch{}
+try{hiddenFileIds=new Set(JSON.parse(sessionStorage.getItem('celebrations-files-hidden-v1')||'[]'))}catch{}
 if(IS_STAGE)fileSeeds.set(String(window.__PREPARATION_SEED__.celebrationId),window.__PREPARATION_SEED__);
 function fileKey(r){return mediaCatalogue.fileKey(r)}
 function filePageRef(seed,step){
@@ -3737,7 +3737,7 @@ function addCatalogueSeed(map,seed){
  // Draft attachments can reuse an archive in any celebration; only this device is scanned.
  let stored=null;
  try{stored=String(seed.celebrationId)===String(window.__PREPARATION_SEED__.celebrationId)?db:
-  JSON.parse(localStorage.getItem('celebrations-demo-preparation-'+seed.celebrationId)||'null')}catch{}
+  JSON.parse(sessionStorage.getItem('celebrations-demo-preparation-'+seed.celebrationId)||'null')}catch{}
  if(!stored?.pages)return;
  for(const p of stored.pages.filter(p=>p.group==='celebration')){
   const use=filePageRef(seed,p.name);if(!use)continue;
@@ -3999,7 +3999,7 @@ async function serverLoad(){
   serverBaseLocalization=clone(payload.localization??null);
   // Never lose a page with a failed server save merely because it is reloaded.
   let pending=null;
-  try{pending=JSON.parse(localStorage.getItem(KEY)||'null')}catch{}
+  try{pending=JSON.parse(sessionStorage.getItem(KEY)||'null')}catch{}
   if(pending?._serverPending===true&&Array.isArray(pending.pages)){
    db._serverRevision=serverRevision;db._serverPending=true;
    serverDiverged=true;
@@ -4012,22 +4012,22 @@ async function serverLoad(){
    return;
   }
   let local=null,localShared=null,localPlans=null;
-  try{local=JSON.parse(localStorage.getItem(KEY)||'null')}catch{}
-  try{localShared=JSON.parse(localStorage.getItem(SHARED_KEY)||'null')}catch{}
-  try{localPlans=JSON.parse(localStorage.getItem(PLANS_KEY)||'null')}catch{}
+  try{local=JSON.parse(sessionStorage.getItem(KEY)||'null')}catch{}
+  try{localShared=JSON.parse(sessionStorage.getItem(SHARED_KEY)||'null')}catch{}
+  try{localPlans=JSON.parse(sessionStorage.getItem(PLANS_KEY)||'null')}catch{}
   const changed=!!local&&JSON.stringify(local.pages?.filter(p=>p.group==='celebration'))!==JSON.stringify(remote.pages);
   const sharedChanged=!!localShared&&Array.isArray(payload.shared?.pages)&&payload.shared.pages.length>0&&
    JSON.stringify(localShared.pages)!==JSON.stringify(payload.shared.pages);
   let localLocalization=null;
-  try{localLocalization=JSON.parse(localStorage.getItem(LOCALIZATION_KEY)||'null')}catch{}
+  try{localLocalization=JSON.parse(sessionStorage.getItem(LOCALIZATION_KEY)||'null')}catch{}
   const localizationChanged=!!localLocalization&&
    JSON.stringify(localLocalization)!==JSON.stringify(payload.localization??emptyLocalization());
   // Never silently destroy older browser-specific drafts: keep one recoverable archive.
   if(changed||sharedChanged||localizationChanged){
    try{
     const key='celebrations-last-browser-draft-before-sync-v1';
-    if(!localStorage.getItem(key))
-     localStorage.setItem(key,JSON.stringify({celebration:SERVER_ID,record:local,shared:localShared,plans:localPlans,localization:localLocalization}));
+    if(!sessionStorage.getItem(key))
+     sessionStorage.setItem(key,JSON.stringify({celebration:SERVER_ID,record:local,shared:localShared,plans:localPlans,localization:localLocalization}));
    }catch{}
   }
   const shared=payload.shared;
@@ -4038,11 +4038,11 @@ async function serverLoad(){
   db={...db,...clone(remote),pages:general.concat(clone(remote.pages)),
    siteHomeId:homeId,_serverRevision:payload.revision,_serverPending:false};
   if(Array.isArray(shared?.pages))
-   localStorage.setItem(SHARED_KEY,JSON.stringify({...shared,pages:general,homeId}));
+   sessionStorage.setItem(SHARED_KEY,JSON.stringify({...shared,pages:general,homeId}));
   editorLocalization=normalizeLocalization(payload.localization);
   clearLocaleView();saveLocalizationLocal();
-  if(Array.isArray(payload.plans))localStorage.setItem(PLANS_KEY,JSON.stringify(payload.plans));
-  try{localStorage.setItem(KEY,JSON.stringify(db))}catch{}
+  if(Array.isArray(payload.plans))sessionStorage.setItem(PLANS_KEY,JSON.stringify(payload.plans));
+  try{sessionStorage.setItem(KEY,JSON.stringify(db))}catch{}
   serverDiverged=false;
   serverMessage('✓ Version commune chargée depuis le serveur. Même contenu sur tous les appareils.');
  }catch{
@@ -4067,9 +4067,9 @@ async function serverPublish(command,{flushContent=true}={}){
    if(record.record.spaces?.length||record.record.pages?.some(p=>p.privateManaged)){
     privateCatalogue=await memberPanel.commandContent('celebration-visibility',{visibility:command.visibility});
     serverRevision=privateCatalogue.revision;db._serverRevision=serverRevision;
-    let shared={};try{shared=JSON.parse(localStorage.getItem(SHARED_KEY)||'{}')}catch{}
+    let shared={};try{shared=JSON.parse(sessionStorage.getItem(SHARED_KEY)||'{}')}catch{}
     shared.celebrationVisibility={...shared.celebrationVisibility,[SERVER_ID]:command.visibility};
-    localStorage.setItem(SHARED_KEY,JSON.stringify(shared));
+    sessionStorage.setItem(SHARED_KEY,JSON.stringify(shared));
     render();serverMessage('Visibilité enregistrée.');return true;
    }
   }
@@ -4088,16 +4088,16 @@ async function serverPublish(command,{flushContent=true}={}){
   if(command.kind==='page'){
    const item=db.pages.find(p=>p.id===command.pageId);if(item)item.visibility=command.visibility;
   }else if(command.kind==='celebration'){
-   let shared={};try{shared=JSON.parse(localStorage.getItem(SHARED_KEY)||'{}')}catch{}
+   let shared={};try{shared=JSON.parse(sessionStorage.getItem(SHARED_KEY)||'{}')}catch{}
    shared.celebrationVisibility||={};
    shared.celebrationVisibility[SERVER_ID]=command.visibility;
-   localStorage.setItem(SHARED_KEY,JSON.stringify(shared));
+   sessionStorage.setItem(SHARED_KEY,JSON.stringify(shared));
    const plans=plannedEntries(),plan=plans.find(x=>x.id===SERVER_ID);
-   if(plan){plan.visibility=command.visibility;localStorage.setItem(PLANS_KEY,JSON.stringify(plans));}
+   if(plan){plan.visibility=command.visibility;sessionStorage.setItem(PLANS_KEY,JSON.stringify(plans));}
   }else if(command.kind==='media'){
    const item=globalMedia.find(x=>x.id===command.mediaId);if(item)item.general=command.general;
   }
-  localStorage.setItem(KEY,JSON.stringify(db));
+  sessionStorage.setItem(KEY,JSON.stringify(db));
   serverMessage(command.kind==='language-registry'?'✓ Langues publiques actualisées.':
    command.kind==='translation'?'✓ Publication de la traduction actualisée.':
    command.visibility==='published'?'✓ Publié : les visiteurs voient cette version.':
@@ -4159,8 +4159,8 @@ async function serverSave(){
  try{
   const {record,localization}=await serverRecord(),plans=plannedEntries();
   let shared;
-  try{shared=JSON.parse(localStorage.getItem(SHARED_KEY)||'null')}catch{}
-  // Always send the CURRENT in-memory page, not a stale localStorage copy.
+  try{shared=JSON.parse(sessionStorage.getItem(SHARED_KEY)||'null')}catch{}
+  // Always send the CURRENT in-memory page, not a stale sessionStorage copy.
   // Full browser storage may reject writes while server storage still works.
   shared={...(shared||{}),pages:db.pages.filter(p=>p.group==='page'),
    homeId:db.siteHomeId||'neutral-accueil-general'};
@@ -4203,7 +4203,7 @@ async function serverSave(){
   db._serverRevision=serverRevision;db._serverPending=!stillCurrent;
   if(stillCurrent)dirty=false;
   if(!stillCurrent)serverSaveQueued=true;
-  try{localStorage.setItem(KEY,JSON.stringify(db))}catch{}
+  try{sessionStorage.setItem(KEY,JSON.stringify(db))}catch{}
   // HTTP 200 is not a reliable success message unless the page can be read
   // back intact from the same server and its expected revision.
   let confirmed=false;
@@ -4218,7 +4218,7 @@ async function serverSave(){
   }catch{}
   if(!confirmed){
    db._serverPending=true;
-   try{localStorage.setItem(KEY,JSON.stringify(db))}catch{}
+   try{sessionStorage.setItem(KEY,JSON.stringify(db))}catch{}
    throw Error('Le serveur a accepté l’envoi, mais sa relecture ne confirme pas encore votre page.');
   }
   const live=!!payload.publishedPageId;
@@ -4235,7 +4235,7 @@ async function serverSave(){
  }catch(e){
   button.textContent='Échec — réessayer';button.classList.add('save-failed');
   db._serverPending=true;
-  try{localStorage.setItem(KEY,JSON.stringify(db))}catch{}
+  try{sessionStorage.setItem(KEY,JSON.stringify(db))}catch{}
   serverMessage('❌ '+(e.message||'Erreur réseau')+' Modifications conservées sur cet appareil.');
   return false;
  }finally{
@@ -4357,10 +4357,10 @@ function mark(){
 }
 let saveFeedbackTimer=null;
 function save(explicit=false){
- // Private M005 pages must NEVER enter localStorage or legacy editor R2.
+ // Private M005 pages must NEVER enter sessionStorage or legacy editor R2.
  if(privateEdit){if(explicit)void savePrivatePage();return;}
  try{
-  localStorage.setItem(KEY,JSON.stringify(db));saveShared();saveLocalizationLocal();dirty=false;
+  sessionStorage.setItem(KEY,JSON.stringify(db));saveShared();saveLocalizationLocal();dirty=false;
   window.EJBridge?.queueSave?.(clone(db));
   const button=el('save-btn');
   button.textContent='Enregistrer';button.classList.remove('save-failed');
@@ -5441,9 +5441,9 @@ async function removeCustomPage(q){
   if(!hidden){siteNotice('La page est encore publique. Suppression annulée.');return}
  }
  if(general){
-  let original={};try{original=JSON.parse(localStorage.getItem(SHARED_KEY)||'{}')}catch{}
+  let original={};try{original=JSON.parse(sessionStorage.getItem(SHARED_KEY)||'{}')}catch{}
   const deleted=editorPageCommands.rememberDeletedPage(original,q.id);
-  localStorage.setItem(SHARED_KEY,JSON.stringify({...original,deletedPageIds:deleted}));
+  sessionStorage.setItem(SHARED_KEY,JSON.stringify({...original,deletedPageIds:deleted}));
  }
  const next=editorPageCommands.removeConfirmedPage(db,q,id,plan);
  if(next===null)return;
@@ -5464,7 +5464,7 @@ function makeHome(p){db.siteHomeId=p.id;mark();save();render()}
 const VISIBILITY_LABELS=editorPageModel.visibilityLabels;
 function stateOfPage(p){return editorPageModel.pageVisibility(p)}
 function sharedVisibility(){
- try{return JSON.parse(localStorage.getItem(SHARED_KEY)||'{}').celebrationVisibility||{}}catch{return {}}
+ try{return JSON.parse(sessionStorage.getItem(SHARED_KEY)||'{}').celebrationVisibility||{}}catch{return {}}
 }
 function celebrationState(entry){
  return editorPageModel.celebrationVisibility(entry,sharedVisibility());
@@ -5936,7 +5936,7 @@ if(adminMembersEnabled){
    input.classList.add('saved');select.selectedOptions[0].textContent=input.value.trim();
    if(IS_STAGE){
     db._serverPending=true;
-    localStorage.setItem(KEY,JSON.stringify(db));
+    sessionStorage.setItem(KEY,JSON.stringify(db));
     status.textContent='Titre modifié : cliquez sur Enregistrer pour le serveur';
    }else status.textContent='✓ Titre enregistré dans ce navigateur';
   };
@@ -6473,7 +6473,7 @@ function celebrationsSettings(){
    // A hidden picker must never leave the page editing an invisible translation.
    commitLocalizedView();editingLanguageId='fr';clearLocaleView();
   }
-  try{localStorage.setItem(LANGUAGE_TOOLS_PREF,adminLanguagesVisible?'1':'0')}
+  try{sessionStorage.setItem(LANGUAGE_TOOLS_PREF,adminLanguagesVisible?'1':'0')}
   catch{languageStatus.textContent='Préférence temporaire : stockage local indisponible.';languageTools.hidden=!adminLanguagesVisible;return}
   languageTools.hidden=!adminLanguagesVisible;
   languageStatus.textContent=adminLanguagesVisible?
