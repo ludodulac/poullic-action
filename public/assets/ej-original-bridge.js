@@ -92,7 +92,7 @@ async function prepare(key,seed){
  const st=data.state||seed;
  meta.title=String(st.title||meta.title);meta.tagline=String(st.tagline||meta.tagline);
  const converted=toOriginal(st);
- localStorage.setItem(key,JSON.stringify(converted));
+ sessionStorage.setItem(key,JSON.stringify(converted));
 }
 async function flush(){
  if(sending||halted||!remote)return;
@@ -148,7 +148,7 @@ function mount(){
   const nav=document.querySelector("#ej-original-shell .rail nav");
   if(nav&&!nav.querySelector("[data-ej-logout]")){
    const logout=make("button","↪ Se déconnecter","navbtn");logout.type="button";logout.dataset.ejLogout="1";
-   logout.onclick=async()=>{await request('/api/logout',{method:'POST'});location.reload()};
+   logout.onclick=async()=>{await request('/api/logout',{method:'POST'});sessionStorage.clear();location.reload()};
    nav.append(logout);
   }
  }
