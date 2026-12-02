@@ -1,4 +1,4 @@
-/* Médiathèque Espace Jeunesse : inventaire D1/R2 durable, usages fiables et URLs publiques.
+/* Médiathèque Poullic Action : inventaire D1/R2 durable, usages fiables et URLs publiques.
    La sonothèque du studio Ludodio est volontairement exclue. */
 (function(){
 "use strict";
@@ -19,7 +19,7 @@ function ensure(){
  return loading;
 }
 function pageLink(page){
- const base="https://ludodulac.github.io/espace-jeunesse/";
+ const base=location.origin+"/";
  return page.status==="published"?base+"?page="+encodeURIComponent(page.slug):
   base+"admin.html?editPage="+encodeURIComponent(page.id);
 }
@@ -36,7 +36,7 @@ function draw(ctx){
  host.replaceChildren();
  const panel=make("section",undefined,"ej-media-library");
  const header=make("div",undefined,"ej-ml-header");
- header.append(make("h2","Médiathèque — Espace Jeunesse"));
+ header.append(make("h2","Médiathèque — Poullic Action"));
  const upload=document.createElement("input");upload.type="file";upload.hidden=true;
  upload.multiple=true;upload.accept=".jpg,.jpeg,.png,.webp,.gif,.pdf,.mp3,.wav,.mp4,.webm";
  upload.onchange=()=>{
@@ -44,7 +44,7 @@ function draw(ctx){
   if(files.length)run(()=>window.EJBridge.importFiles(files),ctx);
  };
  header.append(button("＋ Importer des fichiers",()=>upload.click(),"primary"),upload);
- panel.append(header,make("p","Les fichiers restent disponibles même si une page est masquée, mise en brouillon ou supprimée. Le lien du fichier est public pour toute personne qui le connaît.","ej-ml-note"));
+ panel.append(header,make("p","Les fichiers restent disponibles même si une page est masquée, mise en brouillon ou supprimée. Les fichiers privés ne sont accessibles qu’aux personnes autorisées.","ej-ml-note"));
  const categories=[["images","Images"],["audios","Audios"],["documents","PDF"],["autres","Autres"],["tous","Tous"]];
  const tabs=make("div",undefined,"ej-ml-tabs");
  for(const [key,label] of categories)tabs.append(button(label,()=>{
@@ -74,17 +74,12 @@ function draw(ctx){
    if(p.status!=="published")link.target="_blank";
    link.rel="noopener noreferrer";refs.append(link);
   }
-  if(m.ludodio){
-   const label=make("a","Ludodio","ej-ml-ref state-ludodio");
-   label.href="https://ludodulac.github.io/La-foret-enchantee/admin.html";
-   label.target="_blank";label.rel="noopener noreferrer";refs.append(label);
-  }
+
   card.append(refs);
   const actions=make("div",undefined,"ej-ml-actions");
-  actions.append(button("Copier l’URL",()=>void clipURL(url)));
+  actions.append(button("Copier l’URL",()=>void clipURL(url))); actions.append(button("Télécharger",()=>{const a=document.createElement("a");a.href=url+(url.includes("?")?"&":"?")+"download=1";a.click()}));
   if(ctx.selectAudio&&kind==="audios")actions.append(button("Insérer dans le lecteur",()=>ctx.selectAudio(m),"primary"));
-  if(kind==="audios")actions.append(button(m.ludodio?"Retirer de Ludodio":"Proposer à Ludodio",
-   ()=>run(()=>window.EJBridge.setLudodio(m.id,!m.ludodio),ctx)));
+
   actions.append(button("Supprimer",()=>{
    if(window.confirm("Êtes-vous sûr de vouloir supprimer ce fichier ?"))
     run(()=>window.EJBridge.deleteMedia(m.id),ctx);
