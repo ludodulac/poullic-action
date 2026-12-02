@@ -1,3 +1,4 @@
+import {permanentLogin} from './permanent-login.mjs';
 import {inlineTypes} from './media-types.mjs';
 import {editorialRoute,mediaReferences} from './editorial-state.mjs';
 import {cleanupExpired} from './multipart.mjs';
@@ -13,9 +14,10 @@ export default {async scheduled(event,env,ctx){ctx.waitUntil(cleanupExpired(env.
  const url=new URL(request.url),p=url.pathname,m=request.method;
  if(env.ENABLE_SITE!=='true')return json({error:'Unavailable'},503);
  if(!['GET','HEAD'].includes(m)&&!sameOrigin(request))return json({error:'Forbidden'},403);
- if(p==='/api/login'&&m==='POST'){const bucket=Math.floor(Date.now()/60000);const limit=await env.DB.prepare('INSERT INTO login_limits(bucket,attempts) VALUES (?,1) ON CONFLICT(bucket) DO UPDATE SET attempts=attempts+1 WHERE attempts<30 RETURNING attempts').bind(bucket).first();if(!limit)return json({error:'Try later'},429);await env.DB.prepare('DELETE FROM login_limits WHERE bucket<?').bind(bucket-60).run();const token=await redeem(env.DB,(await body(request)).token);return token?json({ok:true},200,{'Set-Cookie':cookie(token,86400)}):json({error:'Unauthorized'},401)}
+ if(p==='/api/login'&&m==='POST')return permanentLogin(request,env,body,json);
  if(p.startsWith('/api/')||p.startsWith('/media/')){
  const user=await sessionUser(request,env.DB);
+ if(!user)return json({error:'Connexion requise'},401);
  const editorial=await editorialRoute(request,env,user,body,json);if(editorial)return editorial;
  const page=await pageRoute(request,env,user,body,json);if(page)return page;
  const library=await libraryRoute(request,env,user,body,json);if(library)return library;
