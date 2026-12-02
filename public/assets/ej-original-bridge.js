@@ -59,9 +59,9 @@ function toSiteBlock(b){
  return {...b,id:String(b.id||crypto.randomUUID()),type,text:String(b.text||""),
   url,mediaId,align:b.align||"left",level:b.level||"h2",
   alt:b.alt||"",caption:b.caption||"",left:b.left||"",right:b.right||"",
-  hideOnSite:b.hideOnSite===true,rich:b.rich||"",bold:b.bold===true,
+  hideOnSite:b.hideOnSite===true,rich:String(b.rich||"").slice(0,18000),bold:b.bold===true,
   italic:b.italic===true,color:b.color||"",fontSize:b.fontSize||0,
-  size:b.size||0,rich:String(b.rich||"").slice(0,18000),
+  size:b.size||0,
   widthPct:b.widthPct||100,thickness:b.thickness||1,
   displayAsButton:b.displayAsButton===true,atTime:b.atTime||""};
 }
@@ -198,7 +198,6 @@ async function boot(){
  });
 }
 async function deleteMedia(id){return request('/api/library/documents/'+encodeURIComponent(id),{method:'DELETE'})}
-async function setLudodio(){throw Error('Fonction non disponible')}
-window.EJBridge={remote,meta,prepare,queueSave,listMedia,importFiles,detailedMedia,deleteMedia,setLudodio};
+window.EJBridge={remote,meta,prepare,queueSave,listMedia,importFiles,detailedMedia,deleteMedia};
 boot().catch(error=>notice("Impossible de démarrer l'administration : "+error.message,true));
 })();
