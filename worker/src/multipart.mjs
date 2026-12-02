@@ -1,3 +1,4 @@
+import {detectMedia} from './media-types.mjs';
 import {expectedPartSize,PART_SIZE,categories} from './library.mjs';
 async function owned(db,user,id){if(user?.role!=='admin')throw Error('Forbidden');const u=await db.prepare('SELECT * FROM uploads WHERE id=? AND owner_id=? AND expires_at>?').bind(id,user.id,Date.now()).first();if(!u)throw Error('Not found');return u}
 export async function startMultipart(db,bucket,user,id){
@@ -39,9 +40,8 @@ export async function finalizeUpload(db,bucket,user,id,input){
  if(lock.meta.changes!==1)throw Error('Busy');
  const object=await bucket.resumeMultipartUpload(u.object_key,u.multipart_id).complete(parts);
  if(object.size!==u.size_bytes){await bucket.delete(u.object_key);await db.prepare("DELETE FROM uploads WHERE id=? AND state='finalizing'").bind(id).run();throw Error('Size mismatch')}
- const prefix=await bucket.get(u.object_key,{range:{offset:0,length:Math.min(5,u.size_bytes)}});
- const signature=prefix?new TextDecoder().decode(await prefix.arrayBuffer()):'';
- const mime=signature==='%PDF-'?'application/pdf':'application/octet-stream';
+ const prefix=await bucket.get(u.object_key,{range:{offset:0,length:Math.min(32,u.size_bytes)}});
+ const mime=detectMedia(prefix?await prefix.arrayBuffer():new ArrayBuffer(0));
  await db.batch([
  db.prepare("INSERT INTO documents(id,object_key,title,visibility,status,size_bytes,category,mime_type) SELECT id,object_key,?,'private','draft',size_bytes,?,? FROM uploads WHERE id=? AND state='finalizing'").bind(title.trim(),category,mime,id),
  db.prepare("DELETE FROM uploads WHERE id=? AND state='finalizing'").bind(id)
