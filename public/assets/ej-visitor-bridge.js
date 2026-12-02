@@ -14,6 +14,7 @@ function toOriginalBlock(b){
   size:b.size||b.fontSize||0
  };
 }
+document.addEventListener('click',e=>{const a=e.target.closest('a[href="#poullic-login"]');if(a){e.preventDefault();login();}});
 function login(){
  const host=document.getElementById('stage-main');host.replaceChildren();
  const form=document.createElement('form'),title=document.createElement('h2'),input=document.createElement('input'),button=document.createElement('button'),status=document.createElement('p');
@@ -24,8 +25,8 @@ function login(){
 async function init(){try{
  const r=await fetch('/api/site/state',{cache:'no-store'});if(r.status===401){login();return}if(!r.ok)throw Error('Pages indisponibles');const {state:data}=await r.json();const pages=data.pages;
   const list=pages.map(p=>({
-   id:p.slug||p.id,name:p.title,group:"page",placement:p.placement||"menu",
-   visibility:"published",blocks:(p.blocks||[]).map(toOriginalBlock)
+   id:p.slug||p.id,name:(p.status==='private'?'🔒 ':'')+p.title,group:"page",placement:p.placement||"menu",
+   visibility:"published",blocks:p.locked?[{id:'locked-'+p.id,kind:'button',type:'button',text:'Se connecter pour consulter cette page',href:'#poullic-login',displayAsButton:true}]:(p.blocks||[]).map(toOriginalBlock)
   }));
   const homePage=pages.find(p=>p.id===data.homeId),homeId=homePage?.slug||list[0]?.id||"accueil";
   window.__TRIAL_SITE_SEED__={celebrationId:"poullic-action",pages:list,
