@@ -17,7 +17,7 @@ export default {async scheduled(event,env,ctx){ctx.waitUntil(cleanupExpired(env.
  if(p==='/api/login'&&m==='POST')return permanentLogin(request,env,body,json);
  if(p.startsWith('/api/')||p.startsWith('/media/')){
  const user=await sessionUser(request,env.DB);
- if(!user)return json({error:'Connexion requise'},401);
+ if(!user&&p!=='/api/site/state'&&!p.startsWith('/media/'))return json({error:'Connexion requise'},401);
  const editorial=await editorialRoute(request,env,user,body,json);if(editorial)return editorial;
  const page=await pageRoute(request,env,user,body,json);if(page)return page;
  const library=await libraryRoute(request,env,user,body,json);if(library)return library;
@@ -30,7 +30,7 @@ export default {async scheduled(event,env,ctx){ctx.waitUntil(cleanupExpired(env.
  const d=await env.DB.prepare('SELECT * FROM documents WHERE id=?').bind(match[1]).first();
  const grant=d&&user?await env.DB.prepare('SELECT 1 FROM document_grants WHERE document_id=? AND user_id=?').bind(d.id,user.id).first():null;
  let allowed=canReadDocument(d,user,!!grant);
- if(d&&!allowed){const row=await env.DB.prepare('SELECT state_json FROM editorial_state WHERE id=1').first();allowed=!!row&&mediaReferences(JSON.parse(row.state_json),d.id,true).length>0;}
+ if(d&&!allowed){const row=await env.DB.prepare('SELECT state_json FROM editorial_state WHERE id=1').first();allowed=!!row&&mediaReferences(JSON.parse(row.state_json),d.id,true).length>0; if(row&&user&&!allowed){const state=JSON.parse(row.state_json);allowed=mediaReferences({...state,pages:state.pages.filter(p=>p.status==='private').map(p=>({...p,status:'published'}))},d.id,true).length>0;}}
  if(!allowed)return json({error:'Not found'},404);
  const obj=m==='HEAD'?await env.MEDIA.head(d.object_key):await env.MEDIA.get(d.object_key);
  if(!obj)return json({error:'Not found'},404);
