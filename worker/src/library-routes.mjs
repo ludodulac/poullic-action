@@ -1,3 +1,4 @@
+import {mediaReferences} from './editorial-state.mjs';
 import {reserveUpload,storageUsage,categories} from './library.mjs';
 import {startMultipart,uploadPart,abortUpload,finalizeUpload} from './multipart.mjs';
 export async function libraryRoute(request,env,user,body,json){
@@ -7,7 +8,9 @@ export async function libraryRoute(request,env,user,body,json){
  if(p==='/api/library/documents'&&m==='GET'){
  const url=new URL(request.url),q=(url.searchParams.get('q')||'').slice(0,200),category=(url.searchParams.get('category')||'').slice(0,40);
  const {results}=await env.DB.prepare("SELECT id,title,category,visibility,status,size_bytes,description,source,document_date,mime_type FROM documents WHERE (?='' OR category=?) AND (?='' OR instr(lower(title||' '||description||' '||keywords),lower(?))>0) ORDER BY title,id LIMIT 100").bind(category,category,q,q).all();
- return json({documents:results});
+ const row=await env.DB.prepare('SELECT state_json FROM editorial_state WHERE id=1').first();
+ const state=row?JSON.parse(row.state_json):{pages:[]};
+ return json({documents:results.map(d=>({...d,uses:mediaReferences(state,d.id)}))});
  }
  const publication=p.match(/^\/api\/library\/documents\/([a-f0-9-]{36})\/publication$/);
  if(publication&&m==='POST'){
@@ -17,6 +20,17 @@ export async function libraryRoute(request,env,user,body,json){
  return r.meta.changes===1?json({ok:true}):json({error:'Not found'},404);
  }
  const edit=p.match(/^\/api\/library\/documents\/([a-f0-9-]{36})$/);
+ if(edit&&m==='DELETE'){
+ const id=edit[1];
+ const row=await env.DB.prepare('SELECT state_json FROM editorial_state WHERE id=1').first();
+ if(row&&mediaReferences(JSON.parse(row.state_json),id).length)return json({error:'Ce fichier est utilisé dans une page'},409);
+ const d=await env.DB.prepare('SELECT object_key FROM documents WHERE id=?').bind(id).first();
+ if(!d)return json({error:'Not found'},404);
+ await env.DB.prepare("UPDATE documents SET status='draft',visibility='private' WHERE id=?").bind(id).run();
+ await env.MEDIA.delete(d.object_key);
+ await env.DB.batch([env.DB.prepare('DELETE FROM document_grants WHERE document_id=?').bind(id),env.DB.prepare('DELETE FROM documents WHERE id=?').bind(id)]);
+ return json({ok:true});
+ }
  if(edit&&m==='POST'){
  const d=await body(request);
  if(typeof d.title!=='string'||!d.title.trim()||d.title.length>250||!categories.includes(d.category)||typeof d.description!=='string'||d.description.length>1500||typeof d.source!=='string'||d.source.length>500)return json({error:'Invalid metadata'},400);
