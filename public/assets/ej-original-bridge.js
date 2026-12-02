@@ -6,7 +6,7 @@
 const API=location.origin;
 const remote=true;
 let version=0,selected="",queued=null,sending=false,halted=false,alertMode=false;
-const meta={title:"Poullic Action",tagline:"Découvrir, créer et partager"};
+const meta={title:"Poullic Action",tagline:""};
 const make=(tag,text,css)=>{const el=document.createElement(tag);if(css)el.className=css;if(text!==undefined)el.textContent=text;return el};
 const notice=(message,error=false)=>{
  const area=document.getElementById("ej-storage-notice");if(!area)return;
@@ -197,7 +197,7 @@ async function boot(){
   finally{button.disabled=false;input.value=""}
  });
 }
-async function deleteMedia(){throw Error('Suppression non disponible')}
+async function deleteMedia(id){return request('/api/library/documents/'+encodeURIComponent(id),{method:'DELETE'})}
 async function setLudodio(){throw Error('Fonction non disponible')}
 window.EJBridge={remote,meta,prepare,queueSave,listMedia,importFiles,detailedMedia,deleteMedia,setLudodio};
 boot().catch(error=>notice("Impossible de démarrer l'administration : "+error.message,true));
