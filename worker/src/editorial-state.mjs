@@ -9,8 +9,8 @@ function projectBlock(b){
  if(Array.isArray(b.columns))out.columns=b.columns.map(c=>Array.isArray(c)?c.map(projectBlock).filter(Boolean):[]);
  return out;
 }
-export function publicState(state){
- const pages=state.pages.filter(p=>p.status==='published').map(p=>({...p,blocks:p.blocks.map(projectBlock).filter(Boolean)}));
+export function publicState(state,user=null){
+ const pages=state.pages.filter(p=>p.status==='published'||p.status==='private').map(p=>p.status==='private'&&!user?{id:p.id,slug:p.slug,title:p.title,placement:p.placement,status:'private',locked:true,blocks:[]}:{...p,blocks:p.blocks.map(projectBlock).filter(Boolean)});
  return {title:state.title,tagline:state.tagline,homeId:pages.some(p=>p.id===state.homeId)?state.homeId:pages[0]?.id||'',pages};
 }
 export function validateState(s){
@@ -37,7 +37,7 @@ export async function editorialRoute(request,env,user,body,json){
  if(admin&&user?.role!=='admin')return json({error:'Forbidden'},403);
  const row=await env.DB.prepare('SELECT version,state_json FROM editorial_state WHERE id=1').first();
  if(!row)return json({error:'State unavailable'},503);
- if(m==='GET')return json(admin?{version:row.version,state:JSON.parse(row.state_json)}:{state:publicState(JSON.parse(row.state_json))});
+ if(m==='GET')return json(admin?{version:row.version,state:JSON.parse(row.state_json)}:{state:publicState(JSON.parse(row.state_json),user)});
  if(!admin||m!=='PUT')return json({error:'Method not allowed'},405);
  const input=await body(request,1000000);
  if(!Number.isInteger(input.version))return json({error:'Invalid version'},400);
