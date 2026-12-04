@@ -1,16 +1,101 @@
-(()=>{'use strict';
+(()=>{
+'use strict';
 const el=(tag,text)=>{const n=document.createElement(tag);if(text)n.textContent=text;return n};
-async function api(path,method='GET',data){const r=await fetch('/api/admin/members'+path,{method,credentials:'same-origin',headers:{'Content-Type':'application/json'},body:data?JSON.stringify(data):undefined});const j=await r.json();if(!r.ok)throw Error(j.error||'Erreur');return j}
-function setup(){const nav=document.querySelector('#ej-original-shell nav');if(!nav)return;
-const button=el('button','♙ Membres');button.className='navbtn';button.type='button';nav.append(button);
-const dialog=el('dialog');dialog.style.cssText='width:min(720px,92vw);max-height:85vh;overflow:auto;padding:20px;border:1px solid #aaa;border-radius:12px';document.body.append(dialog);
-const close=el('button','Fermer');close.onclick=()=>dialog.close();const title=el('h2','Membres');const status=el('p');status.setAttribute('role','status');
-const search=el('input');search.placeholder='Rechercher un membre';search.setAttribute('aria-label','Rechercher un membre');
-const form=el('form');let selected=null;const fields={};for(const [key,label,type] of [['first_name','Prénom','text'],['last_name','Nom','text'],['email','Adresse mail','email']]){const l=el('label',label+' '),i=el('input');i.type=type;i.required=true;fields[key]=i;l.append(i);form.append(l,el('div'))}
-const active=el('input');active.type='checkbox';active.checked=true;const al=el('label','Accès actif ');al.append(active);const save=el('button','Ajouter');save.type='submit';const reset=el('button','Nouveau membre');reset.type='button';form.append(al,save,reset);const list=el('div');dialog.append(close,title,status,search,list,form);
-let members=[];function clear(){selected=null;form.reset();active.checked=true;save.textContent='Ajouter'}
-function render(){list.replaceChildren();const q=search.value.toLowerCase();for(const m of members.filter(m=>[m.first_name,m.last_name,m.email].join(' ').toLowerCase().includes(q))){const row=el('p');const b=el('button',m.first_name+' '+m.last_name+' — '+m.email+' ('+(m.active?'Actif':'Inactif')+')');b.type='button';b.onclick=()=>{selected=m.id;for(const k in fields)fields[k].value=m[k];active.checked=!!m.active;save.textContent='Enregistrer'};row.append(b);list.append(row)}}
-async function load(){members=(await api('')).members;render()}search.oninput=render;reset.onclick=clear;button.onclick=async()=>{dialog.showModal();try{await load()}catch(e){status.textContent=e.message}};
-form.onsubmit=async e=>{e.preventDefault();save.disabled=true;try{const data=Object.fromEntries(Object.entries(fields).map(([k,v])=>[k,v.value]));data.active=active.checked;await api(selected?'/'+encodeURIComponent(selected):'',selected?'PUT':'POST',data);status.textContent='Membre enregistré';clear();await load()}catch(e){status.textContent=e.message}finally{save.disabled=false}};
-}if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',setup);else setup();
+const button=text=>{const b=el('button',text);b.type='button';return b};
+const stateLabels={not_invited:'Lien à générer',invited:'En attente d’activation',active:'Compte activé',revoked:'Accès suspendu'};
+async function api(path,method='GET',data){
+ const response=await fetch('/api/admin/members'+path,{method,credentials:'same-origin',cache:'no-store',
+  ...(data?{headers:{'Content-Type':'application/json'},body:JSON.stringify(data)}:{})});
+ const result=await response.json();
+ if(!response.ok)throw Error(result.error||'Opération impossible.');
+ return result;
+}
+const nav=document.querySelector('#ej-original-shell nav');
+if(!nav)return;
+const open=button('♙ Membres');open.className='navbtn';nav.append(open);
+const dialog=el('dialog');dialog.className='poullic-account-dialog';dialog.setAttribute('aria-labelledby','poullic-members-title');
+const close=button('Fermer');close.onclick=()=>dialog.close();
+const title=el('h2','Membres');title.id='poullic-members-title';
+const status=el('p');status.setAttribute('role','status');
+const search=el('input');search.type='search';search.placeholder='Rechercher un membre';search.setAttribute('aria-label','Rechercher un membre');
+const form=el('form'),fields={};
+for(const [key,label,type,auto] of [['first_name','Prénom (facultatif)','text','given-name'],['last_name','Nom (facultatif)','text','family-name'],['email','Adresse e-mail','email','email']]){
+ const wrap=el('label',label),input=el('input');
+ input.type=type;input.required=type==='email';input.autocomplete=auto;input.maxLength=type==='email'?254:100;
+ fields[key]=input;wrap.append(input);form.append(wrap);
+}
+const active=el('input');active.type='checkbox';active.defaultChecked=true;
+const activeLabel=el('label','Autoriser l’accès après activation ');activeLabel.append(active);
+const save=el('button','Ajouter');save.type='submit';
+const reset=button('Nouveau membre'),invite=button('Générer le lien d’activation');
+const list=el('ul'),sharing=el('section');sharing.hidden=true;
+const actions=el('div');actions.className='poullic-account-actions';actions.append(save,reset,invite);
+form.append(activeLabel,actions);dialog.append(close,title,status,search,list,form,sharing);document.body.append(dialog);
+
+let members=[],selected=null,dirty=false,busy=false,viewId=0;
+function clearLink(){sharing.replaceChildren();sharing.hidden=true}
+function controls(){
+ const row=members.find(m=>m.id===selected);
+ save.disabled=busy;reset.disabled=busy;invite.disabled=busy||dirty;
+ invite.hidden=!(row?.active&&['not_invited','invited'].includes(row.access_status));
+ invite.textContent=row?.access_status==='invited'?'Renouveler le lien d’activation':'Générer le lien d’activation';
+}
+function select(row){
+ selected=row?.id||null;dirty=false;clearLink();form.reset();
+ if(row){for(const key in fields)fields[key].value=row[key]||'';active.checked=!!row.active}
+ save.textContent=row?'Enregistrer':'Ajouter';controls();
+}
+function render(){
+ list.replaceChildren();
+ const q=search.value.trim().toLowerCase();
+ for(const row of members.filter(m=>[m.first_name,m.last_name,m.email].join(' ').toLowerCase().includes(q))){
+  const item=el('li'),name=[row.first_name,row.last_name].filter(Boolean).join(' ');
+  const pick=button([name,row.email,stateLabels[row.access_status]].filter(Boolean).join(' · '));
+  pick.setAttribute('aria-pressed',String(row.id===selected));
+  pick.onclick=()=>{if(!busy){status.textContent='';select(row);render()}};
+  item.append(pick);list.append(item);
+ }
+ controls();
+}
+async function load(view){const data=await api('');if(view!==viewId)return false;members=data.members;render();return true}
+search.oninput=render;reset.onclick=()=>{status.textContent='';select(null);render();fields.email.focus()};
+form.oninput=()=>{dirty=true;clearLink();controls()};
+open.onclick=async()=>{
+ const view=++viewId;members=[];busy=true;select(null);render();status.textContent='Chargement…';dialog.showModal();
+ try{if(await load(view))status.textContent=''}catch(e){if(view===viewId)status.textContent=e.message}
+ finally{if(view===viewId){busy=false;controls()}}
+};
+dialog.addEventListener('close',()=>{if(!dialog.open){viewId++;clearLink();busy=false}});
+form.onsubmit=async e=>{
+ e.preventDefault();if(busy)return;
+ const view=viewId, id=selected;busy=true;controls();
+ try{
+  const data=Object.fromEntries(Object.entries(fields).map(([k,v])=>[k,v.value]));data.active=active.checked;
+  const result=await api(id?'/'+encodeURIComponent(id):'',id?'PUT':'POST',data);
+  if(!await load(view)||!dialog.open)return;
+  select(members.find(m=>m.id===(id||result.id)));render();status.textContent='Membre enregistré.';
+ }catch(error){if(view===viewId)status.textContent=error.message}
+ finally{if(view===viewId){busy=false;controls()}}
+};
+invite.onclick=async()=>{
+ if(!selected||busy||dirty)return;
+ const view=viewId,id=selected;busy=true;clearLink();controls();
+ try{
+  const {link}=await api('/'+encodeURIComponent(id)+'/activation','POST');
+  if(view!==viewId||!dialog.open)return;
+  const url=new URL(link);
+  if(url.origin!==location.origin||url.pathname!=='/'||!/^#activate=[a-f0-9]{64}$/.test(url.hash))throw Error('Lien indisponible.');
+  const label=el('label','Lien personnel valable 24 h. Transmets-le uniquement à ce membre.');
+  const field=el('input');field.type='text';field.readOnly=true;field.value=url.href;label.append(field);
+  const copy=button('Copier le lien');
+  copy.onclick=async()=>{
+   try{await navigator.clipboard.writeText(field.value);if(view===viewId)status.textContent='Lien copié.'}
+   catch{field.focus();field.select();status.textContent='Copie le lien sélectionné.'}
+  };
+  sharing.replaceChildren(label,copy);sharing.hidden=false;
+  status.textContent='Lien généré. Un nouveau lien annule le précédent.';
+  await load(view);
+ }catch(e){if(view===viewId)status.textContent=e.message}
+ finally{if(view===viewId){busy=false;controls()}}
+};
 })();

@@ -1,0 +1,24 @@
+.poullic-account-dialog {
+ width:min(38rem, calc(100% - 2rem)); max-height:85dvh; overflow:auto;
+ border:1px solid #c8d1d6; border-radius:12px; padding:1.25rem;
+ background:#fff; color:#263642; box-sizing:border-box; font-family:system-ui,sans-serif;
+}
+.poullic-account-dialog::backdrop {background:#14212bb3}
+.poullic-account-dialog :is(form,label,section) {display:grid; gap:.5rem}
+.poullic-account-dialog [hidden],#poullic-account-button[hidden] {display:none!important}
+.poullic-account-dialog input:not([type=checkbox]) {
+ width:100%; min-width:0; box-sizing:border-box; min-height:2.5rem;
+ padding:.45rem; border:1px solid #80919e; border-radius:.4rem; font:inherit;
+}
+.poullic-account-actions {display:flex; flex-wrap:wrap; gap:.5rem}
+.poullic-account-dialog button,#poullic-account-button {
+ padding:.45rem .7rem; border:1px solid #536e7d; border-radius:.45rem;
+ background:#f7fbfd; color:#234153; font:inherit; cursor:pointer;
+}
+.poullic-account-dialog button:disabled,#poullic-account-button:disabled {opacity:.55; cursor:default}
+.poullic-account-dialog button[aria-pressed=true] {background:#dcebf1}
+.poullic-account-dialog ul {padding:0; list-style:none; max-height:28vh; overflow:auto}
+.poullic-account-dialog li {margin:.3rem 0}
+.poullic-account-dialog li button {text-align:left; overflow-wrap:anywhere; max-width:100%}
+.poullic-account-dialog section {margin-top:1rem}
+#poullic-account-button {margin-inline:.35rem; white-space:nowrap; font-size:.875rem}
