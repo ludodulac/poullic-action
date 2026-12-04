@@ -14,5 +14,5 @@ export async function sessionUser(request,db) {
  if (!token) return null;
  const digest=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(token));
  const hash=Array.from(new Uint8Array(digest),x=>x.toString(16).padStart(2,'0')).join('');
- return await db.prepare('SELECT users.id, users.role, users.active FROM sessions JOIN users ON users.id=sessions.user_id WHERE token_hash=? AND expires_at>? AND users.active=1').bind(hash,Date.now()).first();
+ return await db.prepare('SELECT users.id, users.role, users.active FROM sessions JOIN users ON users.id=sessions.user_id WHERE token_hash=? AND expires_at>? AND users.active=1 AND (users.role=\'admin\' OR (users.id<>\'poullic-shared-visitor\' AND EXISTS (SELECT 1 FROM member_credentials c WHERE c.user_id=users.id)))').bind(hash,Date.now()).first();
 }

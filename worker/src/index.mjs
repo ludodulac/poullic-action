@@ -1,3 +1,4 @@
+import {memberAuth} from './member-auth.mjs';
 import {memberRoute} from './member-routes.mjs';
 import {permanentLogin} from './permanent-login.mjs';
 import {inlineTypes} from './media-types.mjs';
@@ -6,27 +7,35 @@ import {cleanupExpired} from './multipart.mjs';
 import {pageRoute} from './page-routes.mjs';
 import {libraryRoute} from './library-routes.mjs';
 import {sessionUser,canReadDocument,sameOrigin} from './access.mjs';
-import {hash,cookie,redeem,invite} from './auth.mjs';
+import {hash,cookie} from './auth.mjs';
 const headers={'Cache-Control':'no-store','Content-Type':'application/json; charset=utf-8','X-Content-Type-Options':'nosniff','X-Frame-Options':'DENY','Referrer-Policy':'no-referrer','Content-Security-Policy':"default-src 'none'; frame-ancestors 'none'"};
 const json=(data,status=200,extra={})=>new Response(JSON.stringify(data),{status,headers:{...headers,...extra}});
 async function body(req,max=4096){const reader=req.body?.getReader();if(!reader)throw Error('body');let n=0,s='';const dec=new TextDecoder();while(true){const {done,value}=await reader.read();if(done)break;n+=value.length;if(n>max){await reader.cancel();throw Error('size')}s+=dec.decode(value,{stream:true})}return JSON.parse(s+dec.decode())}
-export default {async scheduled(event,env,ctx){ctx.waitUntil(cleanupExpired(env.DB,env.MEDIA))},async fetch(request,env){
+export default {async scheduled(event,env,ctx){
+ ctx.waitUntil(cleanupExpired(env.DB,env.MEDIA));
+ const now=Date.now();
+ ctx.waitUntil(env.DB.batch([
+  env.DB.prepare('DELETE FROM member_auth_limits WHERE expires_at<=?').bind(now),
+  env.DB.prepare('DELETE FROM member_activation_tokens WHERE expires_at<=?').bind(now),
+  env.DB.prepare('DELETE FROM sessions WHERE expires_at<=?').bind(now)
+ ]));
+},async fetch(request,env){
  try{
  const url=new URL(request.url),p=url.pathname,m=request.method;
  if(env.ENABLE_SITE!=='true')return json({error:'Unavailable'},503);
  if(!['GET','HEAD'].includes(m)&&!sameOrigin(request))return json({error:'Forbidden'},403);
- if(p==='/api/login'&&m==='POST')return permanentLogin(request,env,body,json);
+ if(p==='/api/login'&&m==='POST')return await permanentLogin(request,env,body,json);
+ if(p==='/api/member/activate'||p==='/api/member/login')return await memberAuth(request,env,body,json);
  if(p.startsWith('/api/')||p.startsWith('/media/')){
  const user=await sessionUser(request,env.DB);
- if(!user&&p!=='/api/site/state'&&!p.startsWith('/media/'))return json({error:'Connexion requise'},401);
+ const publicRead=['GET','HEAD'].includes(m)&&(p==='/api/site/state'||p==='/api/pages'||p.startsWith('/api/pages/')||p.startsWith('/media/'));
+ if(!user&&!publicRead&&!(p==='/api/logout'&&m==='POST'))return json({error:'Connexion requise'},401);
  const members=await memberRoute(request,env,user,body,json);if(members)return members;
  const editorial=await editorialRoute(request,env,user,body,json);if(editorial)return editorial;
  const page=await pageRoute(request,env,user,body,json);if(page)return page;
  const library=await libraryRoute(request,env,user,body,json);if(library)return library;
  if(p==='/api/session'&&m==='GET')return user?json({user}):json({error:'Unauthorized'},401);
  if(p==='/api/logout'&&m==='POST'){const token=request.headers.get('Cookie')?.match(/(?:^|;\s*)__Host-poullic=([a-f0-9]{64})(?:;|$)/)?.[1];if(token)await env.DB.prepare('DELETE FROM sessions WHERE token_hash=?').bind(await hash(token)).run();return json({ok:true},200,{'Set-Cookie':cookie('',0)})}
- if(p==='/api/admin/invite'&&m==='POST'&&user?.role==='admin'){const token=await invite(env.DB,(await body(request)).userId);return token?json({token}):json({error:'Not found'},404)}
- if(p==='/api/admin/revoke'&&m==='POST'&&user?.role==='admin'){const id=(await body(request)).userId;if(typeof id!=='string'||id===user.id)return json({error:'Invalid'},400);await env.DB.batch([env.DB.prepare('UPDATE users SET active=0 WHERE id=?').bind(id),env.DB.prepare('DELETE FROM sessions WHERE user_id=?').bind(id),env.DB.prepare('DELETE FROM invitations WHERE user_id=?').bind(id)]);return json({ok:true})}
  const match=p.match(/^\/media\/([a-zA-Z0-9_-]{1,100})$/);
  if(match&&(m==='GET'||m==='HEAD')){
  const d=await env.DB.prepare('SELECT * FROM documents WHERE id=?').bind(match[1]).first();

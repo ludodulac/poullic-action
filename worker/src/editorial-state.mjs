@@ -10,7 +10,8 @@ function projectBlock(b){
  return out;
 }
 export function publicState(state,user=null){
- const pages=state.pages.filter(p=>p.status==='published'||p.status==='private').map(p=>p.status==='private'&&!user?{id:p.id,slug:p.slug,title:p.title,placement:p.placement,status:'private',locked:true,blocks:[]}:{...p,blocks:p.blocks.map(projectBlock).filter(Boolean)});
+ const memberAccess=user?.active===1&&['member','admin'].includes(user.role);
+ const pages=state.pages.filter(p=>p.status==='published'||p.status==='private').map(p=>p.status==='private'&&!memberAccess?{id:p.id,slug:p.slug,title:p.title,placement:p.placement,status:'private',locked:true,blocks:[]}:{...p,blocks:p.blocks.map(projectBlock).filter(Boolean)});
  return {title:state.title,tagline:state.tagline,homeId:pages.some(p=>p.id===state.homeId)?state.homeId:pages[0]?.id||'',pages};
 }
 export function validateState(s){
