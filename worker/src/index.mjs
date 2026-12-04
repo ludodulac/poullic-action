@@ -1,3 +1,4 @@
+import {memberRoute} from './member-routes.mjs';
 import {permanentLogin} from './permanent-login.mjs';
 import {inlineTypes} from './media-types.mjs';
 import {editorialRoute,mediaReferences} from './editorial-state.mjs';
@@ -18,6 +19,7 @@ export default {async scheduled(event,env,ctx){ctx.waitUntil(cleanupExpired(env.
  if(p.startsWith('/api/')||p.startsWith('/media/')){
  const user=await sessionUser(request,env.DB);
  if(!user&&p!=='/api/site/state'&&!p.startsWith('/media/'))return json({error:'Connexion requise'},401);
+ const members=await memberRoute(request,env,user,body,json);if(members)return members;
  const editorial=await editorialRoute(request,env,user,body,json);if(editorial)return editorial;
  const page=await pageRoute(request,env,user,body,json);if(page)return page;
  const library=await libraryRoute(request,env,user,body,json);if(library)return library;
