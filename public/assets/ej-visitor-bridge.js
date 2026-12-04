@@ -14,16 +14,8 @@ function toOriginalBlock(b){
   size:b.size||b.fontSize||0
  };
 }
-document.addEventListener('click',e=>{const a=e.target.closest('a[href="#poullic-login"]');if(a){e.preventDefault();login();}});
-function login(){
- const host=document.getElementById('stage-main');host.replaceChildren();
- const form=document.createElement('form'),title=document.createElement('h2'),input=document.createElement('input'),button=document.createElement('button'),status=document.createElement('p');
- title.textContent='Accès à Poullic Action';input.type='password';input.required=true;input.placeholder='Code visiteur';input.setAttribute('aria-label','Code visiteur');button.textContent='Entrer';status.setAttribute('role','status');
- form.append(title,input,button,status);host.append(form);
- form.onsubmit=async e=>{e.preventDefault();button.disabled=true;try{const r=await fetch('/api/login',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({token:input.value})});if(r.ok){location.reload();return}const data=await r.json();status.textContent=data.error||'Code incorrect';}catch{status.textContent='Connexion indisponible';}finally{button.disabled=false;input.value='';}};
-}
 async function init(){try{
- const r=await fetch('/api/site/state',{cache:'no-store'});if(r.status===401){login();return}if(!r.ok)throw Error('Pages indisponibles');const {state:data}=await r.json();const pages=data.pages;
+ const r=await fetch('/api/site/state',{cache:'no-store'});if(!r.ok)throw Error('Pages indisponibles');const {state:data}=await r.json();const pages=data.pages;
   const list=pages.map(p=>({
    id:p.slug||p.id,name:(p.status==='private'?'🔒 ':'')+p.title,group:"page",placement:p.placement||"menu",
    visibility:"published",blocks:p.locked?[{id:'locked-'+p.id,kind:'button',type:'button',text:'Se connecter pour consulter cette page',href:'#poullic-login',displayAsButton:true}]:(p.blocks||[]).map(toOriginalBlock)

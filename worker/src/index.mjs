@@ -59,6 +59,7 @@ export default {async scheduled(event,env,ctx){
  const type=p==='/'||p.endsWith('.html')?'text/html; charset=utf-8':p.endsWith('.js')?'application/javascript; charset=utf-8':p.endsWith('.css')?'text/css; charset=utf-8':null;
  if(type){h.set('Content-Type',type);h.delete('Content-Disposition');}
  h.set('X-Content-Type-Options','nosniff');
+ h.set('Referrer-Policy','no-referrer');
  h.set('Content-Security-Policy',"default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' https: data: blob:; media-src 'self' https: blob:; frame-src https:; object-src 'none'; frame-ancestors 'none'; base-uri 'self'; form-action 'self'");
  return new Response(response.body,{status:response.status,headers:h});
  }catch{return json({error:'Request failed'},400)}

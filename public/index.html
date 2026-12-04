@@ -3,6 +3,8 @@
 <meta name="theme-color" content="#f9f8f5"><title>Poullic Action</title>
 <link rel="stylesheet" href="assets/celebrations-public-verbatim.css">
 <link rel="stylesheet" href="assets/ej-visitor.css?v=exercices-20261114">
+<link rel="stylesheet" href="assets/poullic-account.css">
+<script src="assets/poullic-account.js" defer></script>
 <script src="config.js" defer></script>
 <script src="assets/ej-visitor-bridge.js?v=privees-20261114" defer></script>
 <script src="assets/ej-hover-menu.js?v=ej-20261113-compact" defer></script>
@@ -12,11 +14,27 @@
 <button type="button" class="menu-toggle" id="menu-toggle" aria-expanded="false" aria-haspopup="true" aria-controls="general-navigation">☰ Menu</button>
 <a id="site-title" class="ej-menu-site-title ej-site-home-link" href="index.html" title="Retourner à l’accueil du site" aria-label="Revenir à l’accueil du site Poullic Action">Poullic Action</a>
 <nav id="general-navigation" class="general-navigation" aria-label="Pages du site" hidden></nav>
-</div><button type="button" id="member-connection" hidden>Connexion membre</button>
+</div><button type="button" id="poullic-account-button" hidden>Connexion membre</button>
 <div id="public-language-control" hidden aria-hidden="true"></div></div>
 <nav class="celebration-shortcuts" id="celebration-shortcuts" hidden aria-hidden="true"></nav>
 <nav class="steps" id="stage-navigation" hidden aria-hidden="true"></nav>
 <main class="site-paper" id="site-paper"><div id="stage-main" role="main" tabindex="-1"></div></main>
 <footer class="footer"><nav id="footer-pages" class="footer-pages" aria-label="Pages de bas de page"></nav>
 <a id="back-admin" href="admin.html">Administration</a></footer>
+<dialog id="poullic-account-dialog" class="poullic-account-dialog" aria-labelledby="poullic-account-title">
+<button type="button" data-close>Fermer</button>
+<h2 id="poullic-account-title">Connexion membre</h2>
+<p id="poullic-account-status" role="status"></p>
+<form id="poullic-login-form" method="dialog" hidden>
+<label>Adresse e-mail <input type="email" name="email" autocomplete="username" required maxlength="254"></label>
+<label>Mot de passe <input type="password" name="password" autocomplete="current-password" required maxlength="128"></label>
+<button type="submit">Se connecter</button>
+</form>
+<form id="poullic-activation-form" method="dialog" hidden>
+<p>Choisis un mot de passe de 12 caractères minimum.</p>
+<label>Nouveau mot de passe <input type="password" name="password" autocomplete="new-password" required minlength="12" maxlength="128"></label>
+<label>Confirmer le mot de passe <input type="password" name="confirmation" autocomplete="new-password" required minlength="12" maxlength="128"></label>
+<button type="submit">Activer mon compte</button>
+</form>
+</dialog>
 </body></html>
