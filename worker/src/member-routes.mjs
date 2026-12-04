@@ -11,7 +11,7 @@ export async function memberRoute(request,env,user,body,json){
  if(!first||!last||first.length>100||last.length>100||email.length>254||!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email))return json({error:'Informations invalides'},400);
  const duplicate=await db.prepare('SELECT id FROM users WHERE email=?').bind(email).first();
  if(duplicate&&duplicate.id!==id)return json({error:'Adresse déjà utilisée'},409);
- if(!id){const newId=crypto.randomUUID();await db.prepare("INSERT INTO users(id,email,first_name,last_name,role,active) VALUES (?,?,?,?,'member',1)").bind(newId,email,first,last).run();return json({id:newId},201);}
+ if(!id){const newId=crypto.randomUUID();await db.prepare("INSERT INTO users(id,email,first_name,last_name,role,active) VALUES (?,?,?,?,'member',?)").bind(newId,email,first,last,v.active===false?0:1).run();return json({id:newId},201);}
  const existing=await db.prepare("SELECT id FROM users WHERE id=? AND role='member' AND id<>'poullic-shared-visitor'").bind(id).first();
  if(!existing)return json({error:'Membre introuvable'},404);
  if(typeof v.active!=='boolean')return json({error:'Statut invalide'},400);
