@@ -31,3 +31,10 @@ M4 : migrations 0005/0006 appliquées, huit pôles réels, dashboard privé, tâ
 
 ## Changement de périmètre validé par le propriétaire
 Site éditorial uniquement. M4 coordination et M5 CRM/calendrier abandonnées ; M6 ramenée à des pages éditoriales. Retirer routes, interfaces et tables inutiles après vérification. Conserver administration, bibliothèque, éditeur et recette finale. Ne pas ouvrir le site avant validation.
+
+## 2026-12-04 : comptes membres individuels
+
+- M1 : reprise après `c4be4a64` et `8d985ab6`. Activation transactionnelle, connexion individuelle, révocation des sessions et limitation des tentatives. Le code administrateur est conservé ; le code visiteur partagé est retiré.
+- M2 : création par e-mail seul, état affiché, génération, renouvellement et copie individuelle du lien valable 24 h. Transmission manuelle uniquement.
+- M3 : formulaire membre sur le site, activation, connexion et déconnexion. Les visiteurs peuvent lire les pages publiques ; les comptes actifs connectés accèdent aux pages privées et à leurs fichiers. L’éditeur visuel est conservé.
+- M4 : suite Node/SQLite et scénario Chromium sur Worker/D1/R2 locaux, en taille ordinateur et téléphone. Les tests utilisent des comptes et fichiers fictifs. Validation et modifications uniquement sur la branche `feat/member-activation`, sans fusion, déploiement ni migration sur la base de production.

@@ -7,11 +7,12 @@ const activation=document.getElementById('poullic-activation-form');
 const title=document.getElementById('poullic-account-title');
 const status=document.getElementById('poullic-account-status');
 const url=new URL(location.href);
+const openLogin=url.hash==='#poullic-login';
 const fragment=new URLSearchParams(url.hash.slice(1));
 let token=fragment.get('activate'),invalidLink=false;
-if(fragment.has('activate')){
+if(openLogin||fragment.has('activate')){
  url.hash='';history.replaceState(null,'',url.pathname+url.search);
- if(!/^[a-f0-9]{64}$/.test(token||'')){token=null;invalidLink=true}
+ if(!openLogin&&!/^[a-f0-9]{64}$/.test(token||'')){token=null;invalidLink=true}
 }
 
 let connected=false,busy=false;
@@ -37,8 +38,8 @@ dialog.querySelector('[data-close]').onclick=()=>{if(!busy)dialog.close()};
 dialog.addEventListener('cancel',e=>{if(busy)e.preventDefault()});
 dialog.addEventListener('close',()=>{login.reset();activation.reset();status.textContent=''});
 document.addEventListener('click',e=>{
- const link=e.target.closest('a[href="#poullic-login"]');
- if(!link)return;
+ const link=e.target.closest('a[href]');
+ if(!link||link.origin!==location.origin||link.hash!=='#poullic-login')return;
  e.preventDefault();openForm();
 });
 trigger.onclick=async()=>{
@@ -81,5 +82,5 @@ login.onsubmit=event=>{
 // Recheck authorization when restoring a page from the back/forward cache.
 addEventListener('pagehide',e=>{if(e.persisted)document.body.style.visibility='hidden'});
 addEventListener('pageshow',e=>{if(e.persisted)location.reload()});
-if(token||invalidLink)openForm(invalidLink?'Lien invalide. Demande un nouveau lien à l’administration.':'');
+if(token||invalidLink||openLogin)openForm(invalidLink?'Lien invalide. Demande un nouveau lien à l’administration.':'');
 })();

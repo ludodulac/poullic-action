@@ -90,7 +90,9 @@ async function login(db,input,json){
 }
 
 export async function memberAuth(request,env,body,json){
- const action=new URL(request.url).pathname;
+ const url=new URL(request.url),action=url.pathname;
+ if(url.protocol!=='https:'&&!(url.protocol==='http:'&&['127.0.0.1','localhost','[::1]'].includes(url.hostname)))
+  return json({error:'Connexion sécurisée requise'},403);
  if(request.method!=='POST')return json({error:'Méthode non autorisée'},405);
  if(!/^application\/json(?:;|$)/i.test(request.headers.get('content-type')||''))
   return json({error:'Requête invalide'},400);

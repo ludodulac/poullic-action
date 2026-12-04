@@ -18,7 +18,7 @@ async function init(){try{
  const r=await fetch('/api/site/state',{cache:'no-store'});if(!r.ok)throw Error('Pages indisponibles');const {state:data}=await r.json();const pages=data.pages;
   const list=pages.map(p=>({
    id:p.slug||p.id,name:(p.status==='private'?'🔒 ':'')+p.title,group:"page",placement:p.placement||"menu",
-   visibility:"published",blocks:p.locked?[{id:'locked-'+p.id,kind:'button',type:'button',text:'Se connecter pour consulter cette page',href:'#poullic-login',displayAsButton:true}]:(p.blocks||[]).map(toOriginalBlock)
+   visibility:"published",blocks:p.locked?[{id:'locked-'+p.id,kind:'button',type:'button',text:'Se connecter pour consulter cette page',href:'/?page='+encodeURIComponent(p.slug||p.id)+'#poullic-login',displayAsButton:true}]:(p.blocks||[]).map(toOriginalBlock)
   }));
   const homePage=pages.find(p=>p.id===data.homeId),homeId=homePage?.slug||list[0]?.id||"accueil";
   window.__TRIAL_SITE_SEED__={celebrationId:"poullic-action",pages:list,
