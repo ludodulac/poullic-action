@@ -38,3 +38,9 @@ Site éditorial uniquement. M4 coordination et M5 CRM/calendrier abandonnées ; 
 - M2 : création par e-mail seul, état affiché, génération, renouvellement et copie individuelle du lien valable 24 h. Transmission manuelle uniquement.
 - M3 : formulaire membre sur le site, activation, connexion et déconnexion. Les visiteurs peuvent lire les pages publiques ; les comptes actifs connectés accèdent aux pages privées et à leurs fichiers. L’éditeur visuel est conservé.
 - M4 : suite Node/SQLite et scénario Chromium sur Worker/D1/R2 locaux, en taille ordinateur et téléphone. Les tests utilisent des comptes et fichiers fictifs. Validation et modifications uniquement sur la branche `feat/member-activation`, sans fusion, déploiement ni migration sur la base de production.
+
+## 2026-12-05 : mise en production des comptes membres
+
+- Branche intégrée dans `main` au commit `0bbd76c5`. Export SQL préalable contrôlé et point de restauration D1 relevé. Les migrations `0012`, `0013` et `0014` ont été appliquées dans un lot après essai sur une copie de la base.
+- Version Cloudflare `039ac2b7-688c-444b-8959-469c42b0d8a6` active à 100 %. Les 30 pages ont conservé leur statut (16 privées, 14 brouillons).
+- Administration authentifiée, éditeur et médiathèque ouverts en production. Création et génération du lien testées dans l’administration ; activation à usage unique, connexion, accès privé et déconnexion testés avec un compte fictif. Comptes de recette retirés. Aucun changement de forfait ni nouveau service payant.
