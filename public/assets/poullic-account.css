@@ -22,3 +22,27 @@
 .poullic-account-dialog li button {text-align:left; overflow-wrap:anywhere; max-width:100%}
 .poullic-account-dialog section {margin-top:1rem}
 #poullic-account-button {margin-inline:.35rem; white-space:nowrap; font-size:.875rem}
+
+/* Member directory only: keep the visitor login dialog unchanged. */
+.poullic-members-dialog {width:min(64rem,calc(100% - 1rem));max-height:92dvh;padding:1rem}
+.poullic-members-header {display:flex;align-items:center;justify-content:space-between;gap:1rem}
+.poullic-members-dialog h2,.poullic-members-dialog h3 {margin:.3rem 0 .65rem}
+.poullic-members-layout {display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.3fr);gap:1rem;align-items:start}
+.poullic-members-list,.poullic-members-detail {min-width:0;border:1px solid #d5dfe5;border-radius:.65rem;padding:.8rem}
+.poullic-members-list>button {margin-bottom:.65rem;width:100%}
+.poullic-members-dialog ul {max-height:48dvh;margin:.5rem 0 0}
+.poullic-members-dialog li button {display:grid;gap:.2rem;width:100%;padding:.65rem}
+.poullic-members-dialog li small {color:#465f70}
+.poullic-members-dialog button[aria-pressed=true] {border:2px solid #2563a6;background:#e6f0ff}
+.poullic-members-dialog button.poullic-primary {background:#235da2;color:white;border-color:#235da2;min-height:44px}
+.poullic-members-dialog [role=status]:not(:empty) {padding:.65rem;border:1px solid #9aafbf;border-radius:.4rem;background:#edf5fa;overflow-wrap:anywhere}
+.poullic-members-dialog [role=status]:empty {display:none}
+.poullic-members-dialog .poullic-account-actions {position:sticky;bottom:0;background:white;padding:.5rem 0}
+.poullic-members-detail>section {overflow-wrap:anywhere}
+@media(max-width:640px){
+ .poullic-members-dialog {padding:.65rem}
+ .poullic-members-layout {grid-template-columns:minmax(0,1fr);gap:.65rem}
+ .poullic-members-dialog ul {max-height:23dvh}
+ .poullic-members-dialog .poullic-account-actions>button {flex:1 1 100%}
+ .poullic-members-list,.poullic-members-detail {padding:.6rem}
+}
