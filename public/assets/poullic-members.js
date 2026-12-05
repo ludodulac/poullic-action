@@ -13,7 +13,7 @@ async function api(path,method='GET',data){
 const nav=document.querySelector('#ej-original-shell nav');
 if(!nav)return;
 const open=button('♙ Membres');open.className='navbtn';nav.append(open);
-const dialog=el('dialog');dialog.className='poullic-account-dialog';dialog.setAttribute('aria-labelledby','poullic-members-title');
+const dialog=el('dialog');dialog.className='poullic-account-dialog poullic-members-dialog';dialog.setAttribute('aria-labelledby','poullic-members-title');
 const close=button('Fermer');close.onclick=()=>dialog.close();
 const title=el('h2','Membres');title.id='poullic-members-title';
 const status=el('p');status.setAttribute('role','status');
@@ -26,11 +26,17 @@ for(const [key,label,type,auto] of [['first_name','Prénom (facultatif)','text',
 }
 const active=el('input');active.type='checkbox';active.defaultChecked=true;
 const activeLabel=el('label','Autoriser l’accès après activation ');activeLabel.append(active);
-const save=el('button','Ajouter');save.type='submit';
+const save=el('button','Ajouter le membre');save.type='submit';
 const reset=button('Nouveau membre'),invite=button('Générer le lien d’activation');
 const list=el('ul'),sharing=el('section');sharing.hidden=true;
 const actions=el('div');actions.className='poullic-account-actions';actions.append(save,reset,invite);
-form.append(activeLabel,actions);dialog.append(close,title,status,search,list,form,sharing);document.body.append(dialog);
+const heading=el('h3','Ajouter un membre'),count=el('h3','Membres (0)'),empty=el('p');
+const left=el('div'),right=el('div'),layout=el('div'),header=el('div');
+left.className='poullic-members-list';right.className='poullic-members-detail';layout.className='poullic-members-layout';header.className='poullic-members-header';
+save.className='poullic-primary';invite.className='poullic-primary';
+header.append(title,close);left.append(count,reset,search,empty,list);
+form.append(activeLabel,actions);right.append(heading,form,sharing);layout.append(left,right);
+dialog.append(header,status,layout);document.body.append(dialog);
 
 let members=[],selected=null,dirty=false,busy=false,viewId=0;
 function clearLink(){sharing.replaceChildren();sharing.hidden=true}
@@ -43,14 +49,16 @@ function controls(){
 function select(row){
  selected=row?.id||null;dirty=false;clearLink();form.reset();
  if(row){for(const key in fields)fields[key].value=row[key]||'';active.checked=!!row.active}
- save.textContent=row?'Enregistrer':'Ajouter';controls();
+ heading.textContent=row?'Fiche du membre':'Ajouter un membre';save.textContent=row?'Enregistrer les modifications':'Ajouter le membre';controls();
 }
 function render(){
  list.replaceChildren();
  const q=search.value.trim().toLowerCase();
- for(const row of members.filter(m=>[m.first_name,m.last_name,m.email].join(' ').toLowerCase().includes(q))){
+ const visible=members.filter(m=>[m.first_name,m.last_name,m.email].join(' ').toLowerCase().includes(q));
+ count.textContent='Membres ('+members.length+')';empty.textContent=members.length===0?'Aucun membre enregistré.':'Aucun résultat pour cette recherche.';empty.hidden=visible.length>0;
+ for(const row of visible){
   const item=el('li'),name=[row.first_name,row.last_name].filter(Boolean).join(' ');
-  const pick=button([name,row.email,stateLabels[row.access_status]].filter(Boolean).join(' · '));
+  const pick=button('');pick.append(el('strong',name||row.email));if(name)pick.append(el('span',row.email));pick.append(el('small',stateLabels[row.access_status]||'Statut inconnu'));
   pick.setAttribute('aria-pressed',String(row.id===selected));
   pick.onclick=()=>{if(!busy){status.textContent='';select(row);render()}};
   item.append(pick);list.append(item);
@@ -61,7 +69,7 @@ async function load(view){const data=await api('');if(view!==viewId)return false
 search.oninput=render;reset.onclick=()=>{status.textContent='';select(null);render();fields.email.focus()};
 form.oninput=()=>{dirty=true;clearLink();controls()};
 open.onclick=async()=>{
- const view=++viewId;members=[];busy=true;select(null);render();status.textContent='Chargement…';dialog.showModal();
+ const view=++viewId;members=[];busy=true;select(null);render();search.value='';status.textContent='Chargement des membres…';dialog.showModal();
  try{if(await load(view))status.textContent=''}catch(e){if(view===viewId)status.textContent=e.message}
  finally{if(view===viewId){busy=false;controls()}}
 };
@@ -72,8 +80,12 @@ form.onsubmit=async e=>{
  try{
   const data=Object.fromEntries(Object.entries(fields).map(([k,v])=>[k,v.value]));data.active=active.checked;
   const result=await api(id?'/'+encodeURIComponent(id):'',id?'PUT':'POST',data);
-  if(!await load(view)||!dialog.open)return;
-  select(members.find(m=>m.id===(id||result.id)));render();status.textContent='Membre enregistré.';
+  if(view!==viewId||!dialog.open)return;
+  search.value='';status.textContent=id?'Modifications enregistrées.':'Membre ajouté avec succès.';
+  try{if(!await load(view)||!dialog.open)return;}catch{status.textContent='Enregistrement réussi, mais la liste n’a pas pu être actualisée. Fermez puis rouvrez Membres.';return;}
+  const saved=members.find(m=>m.id===(id||result.id));
+  if(!saved){status.textContent='Enregistrement réussi. Actualisez la liste en rouvrant Membres.';return;}
+  select(saved);render();status.textContent=id?'Modifications enregistrées.':'Membre ajouté avec succès. Vous pouvez générer son lien d’activation.';
  }catch(error){if(view===viewId)status.textContent=error.message}
  finally{if(view===viewId){busy=false;controls()}}
 };
